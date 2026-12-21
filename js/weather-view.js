@@ -17,17 +17,17 @@ for(let [id,keys,unit] of [['windGraph',['wind_speed_10m','wind_gusts_10m'],' km
 
 const renderBase=showWeather;
 function renderProfessional(){
- const root=$('professionalData'), opened=new Set(Array.from(root.querySelectorAll('details[open]')).map(e=>e.dataset.group));root.replaceChildren();
+ const root=$('professionalData');root.replaceChildren();
  const f=state.forecast,h=f?.hourly,d=f?.daily;
- function group(name,rows){const box=document.createElement('details'),head=document.createElement('summary');box.dataset.group=name;box.open=opened.has(name);head.textContent=name;box.append(head);for(const [k,v] of rows){const row=document.createElement('p');row.textContent=k+'：'+v;box.append(row)}root.append(box);return box}
+ function group(name,rows){const box=document.createElement('div'),head=document.createElement('h3'),grid=document.createElement('div');box.className='weatherGroup';grid.className='dataGrid';head.textContent=name;box.append(head,grid);for(const [k,v] of rows){const row=document.createElement('p');row.textContent=k+'：'+v;grid.append(row)}root.append(box);return box}
  if(!h?.time||!d?.time){group('专业气象数据',[['状态','暂无预报']]);return}
  const i=h.time.findIndex(t=>t>localHour()),fmt=(v,u)=>Number.isFinite(v)?v.toFixed(1)+u:'暂无数据';
  function windowValues(k,n){const a=i<0?[]:h[k]?.slice(i,i+n)||[];return a.length===n&&a.every(Number.isFinite)?a:null}
  group('累计预报降水量',[6,12,24,48].map(n=>{const a=windowValues('precipitation',n);return ['未来'+n+'小时',a?fmt(a.reduce((x,y)=>x+y,0),' mm'):'暂无完整数据']}));
- const rainBox=group('未来七天预报降水',[]);const maxRain=Math.max(1,...(d.precipitation_sum||[]).filter(Number.isFinite));for(const [j,t] of d.time.entries()){const v=d.precipitation_sum?.[j];if(!Number.isFinite(v))continue;const row=document.createElement('div'),bar=document.createElement('progress');row.textContent=t.slice(5)+' · '+fmt(v,' mm')+' ';bar.max=maxRain;bar.value=v;bar.setAttribute('aria-label',t+'预报降水 '+v+'毫米');row.append(bar);rainBox.append(row)}
+ const rainBox=group('未来七天预报降水',[]);const maxRain=Math.max(1,...(d.precipitation_sum||[]).filter(Number.isFinite));for(const [j,t] of d.time.entries()){const v=d.precipitation_sum?.[j];if(!Number.isFinite(v)){const missing=document.createElement('p');missing.textContent=t.slice(5)+' · 暂无数据';rainBox.append(missing);continue}const row=document.createElement('div'),bar=document.createElement('progress');row.className='rainRow';row.textContent=t.slice(5)+' · '+fmt(v,' mm')+' ';bar.max=maxRain;bar.value=v;bar.setAttribute('aria-label',t+'预报降水 '+v+'毫米');row.append(bar);rainBox.append(row)}
  const windBox=group('48小时风况',[['最大预报风速','wind_speed_10m'],['最大预报阵风','wind_gusts_10m']].map(([label,k])=>{const a=windowValues(k,48);if(!a)return [label,'暂无完整数据'];const m=Math.max(...a);return [label,fmt(m,' km/h')+' · '+h.time[i+a.indexOf(m)].replace('T',' ')]}));
  const windTable=document.createElement('table');for(const row of [['时间','风速 km/h','阵风 km/h','风向'],...Array.from({length:i<0?0:Math.min(48,h.time.length-i)},(_,k)=>{const j=i+k;return [h.time[j].replace('T',' '),fmt(h.wind_speed_10m?.[j],''),fmt(h.wind_gusts_10m?.[j],''),Number.isFinite(h.wind_direction_10m?.[j])?wind(h.wind_direction_10m[j],h.wind_speed_10m?.[j]):'暂无数据']})]){const tr=windTable.insertRow();for(const v of row){const td=tr.insertCell();td.textContent=v}}const scroll=document.createElement('div');scroll.className='scroll';scroll.append(windTable);windBox.append(scroll);
  group('环境指标',[['能见度','visibility',' m'],['露点','dew_point_2m',' °C'],['云量','cloud_cover','%'],['地表土壤温度','soil_temperature_0cm',' °C'],['体感温度','apparent_temperature',' °C'],['降雪量','snowfall',' cm']].map(([label,k,u])=>[label,fmt(h[k]?.[i],u)]));
  const j=d.time.indexOf(today());group('每日环境预报',[['日照时长',fmt(Number.isFinite(d.sunshine_duration?.[j])?d.sunshine_duration[j]/3600:null,' h')],['紫外线指数',fmt(d.uv_index_max?.[j],'')],['累计降雪',fmt(d.snowfall_sum?.[j],' cm')]]);
 }
-return {render(){renderBase();renderProfessional()}};}
+return {render(){renderBase();renderProfessional();for(const id of ['homeWeather','weatherNow']){const el=$(id),parts=el.textContent.split(' · ');if(parts.length>1){el.replaceChildren();for(const part of parts){const span=document.createElement('span');span.className='weatherValue';span.textContent=part;el.append(span)}}}}};}
