@@ -24,4 +24,23 @@ nav,html.dark nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,
 .weatherArt{display:block;width:58px;height:44px;margin:5px auto}.dailyCard strong{margin-top:3px}
 
 /* V2.9 compact information hierarchy */
-main{max-width:720px}section{padding:14px!important;margin-block:10px!important;box-shadow:none!important}h1{font-size:1.25rem!important}h2{font-size:1.05rem!important;margin:0 0 10px!important}.hero .wave{max-height:42px;overflow:hidden}.hero #detail{font-size:.85rem}details{border-top:1px solid var(--edge,#b8c6ce);padding:10px 0}summary{cursor:pointer;font-weight:600;padding:6px 0}details p{margin:8px 0;overflow-wrap:anywhere}#comparePlaces label{display:flex;align-items:center;gap:8px;padding:6px}#comparePlaces input{width:auto;min-width:0}#professionalData .scroll,#compareResult{overflow-x:auto;max-width:100%}#tempchart{max-height:100px}#riskCard[hidden]{display:none!important}a{color:var(--accent,#267eae)}
+main{max-width:720px}section{padding:14px!important;margin-block:10px!important;box-shadow:none!important}h1{font-size:1.25rem!important}h2{font-size:1.05rem!important;margin:0 0 10px!important}.hero #detail{font-size:.85rem}details{border-top:1px solid var(--edge,#b8c6ce);padding:10px 0}summary{cursor:pointer;font-weight:600;padding:6px 0}details p{margin:8px 0;overflow-wrap:anywhere}#comparePlaces label{display:flex;align-items:center;gap:8px;padding:6px}#comparePlaces input{width:auto;min-width:0}#professionalData .scroll,#compareResult{overflow-x:auto;max-width:100%}#tempchart{max-height:100px}#riskCard[hidden]{display:none!important}a{color:var(--accent,#267eae)}
+
+/* V2.9.1 display regression fixes */
+main{padding-bottom:calc(90px + env(safe-area-inset-bottom));min-width:0}
+#clock{margin-bottom:10px}h1{letter-spacing:0;flex-wrap:wrap}h1 small{white-space:nowrap}
+.hero:before{display:none}.hero #date{margin-top:6px}.hero #status{font-size:clamp(28px,7vw,38px);margin:5px 0}.hero #detail{margin-bottom:8px}
+.hero .wave{height:auto;max-height:none;overflow:visible;padding:4px}.hero .wave svg{display:block;width:100%;height:auto;aspect-ratio:320/60}
+.hero #countdown{margin-top:6px}.hero #floodStatus{margin-top:8px}
+#homeWeather,#weatherNow{font-size:16px;line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px}
+.weatherValue{display:inline-block;white-space:nowrap}#homeTime{display:block;margin-top:6px}
+nav,html.dark nav{padding:4px 8px max(4px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}nav button{min-height:44px;padding:4px;margin:2px}nav svg{width:20px;height:20px;margin-bottom:2px}
+.weatherGroup{border-top:1px solid var(--edge);padding:10px 0;margin-top:8px;min-width:0}.weatherGroup h3{font-weight:700;margin:0 0 8px;font-size:15px}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.metric{padding:8px;min-width:0}.metric strong{font-size:17px;overflow-wrap:anywhere}
+#compass{width:140px;height:140px;margin:4px auto}.graph,#tempchart{display:block;width:100%;padding:0}
+.scroll{max-width:100%;overflow-x:auto}.scroll table{min-width:480px}.scroll td,.scroll th{white-space:nowrap}
+#professionalData .dataGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.dataGrid p{margin:0;padding:8px;background:var(--soft);border-radius:8px;overflow-wrap:anywhere;font-size:13px}
+.rainRow{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:8px;align-items:center;font-size:13px;margin:5px 0}.rainRow progress{width:100%;min-width:0;accent-color:var(--accent)}
+#monthGrid button{min-width:0;min-height:66px;padding:5px 1px}#monthGrid .day small{font-size:10px}#monthGrid .day strong{font-size:10px}
+#riskCard{border-left:4px solid #d49b35}html.dark .hero small{color:#d5edf7}
+@media(max-width:360px){main{padding-inline:10px}section{padding:10px!important}#monthGrid{gap:2px}#monthGrid button{font-size:10px;min-height:62px}#chartTabs button{padding:6px 3px;min-width:42px}}
