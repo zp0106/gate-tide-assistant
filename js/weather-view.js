@@ -15,4 +15,18 @@ let chartMetric='wind';for(let [key,label] of [['wind','风力'],['rain','降雨
 const show25=showWeather;showWeather=function(){show25();dayDetail($('pick').value||today());$('hourTemp').replaceChildren();$('chartReadout').textContent='';if(!state.forecast)return;let h=state.forecast.hourly,d=state.forecast.daily,i=h.time.findIndex(t=>t>=localHour());if(i<0)i=0;let times=h.time.slice(i,i+24);graph('hourTemp',[{v:h.temperature_2m.slice(i,i+24),color:'#329bc9'}],times);$('daily').replaceChildren();d.time.forEach((t,j)=>{let b=document.createElement('div');b.className='dailyCard';let a=document.createElement('div'),w=document.createElement('strong'),v=document.createElement('div'),f=document.createElement('div');a.textContent=t.slice(5);w.textContent=weather(d.weather_code[j]);v.textContent=val(d.temperature_2m_min[j])+'~'+val(d.temperature_2m_max[j],'°C');f.textContent='降水 '+val(d.precipitation_probability_max[j],'%')+' · '+level(d.wind_speed_10m_max[j]);b.append(a,weatherIcon(d.weather_code[j]),w,v,f);$('daily').append(b)});$('chartReadout').textContent='触摸图表查看数值'};
 for(let [id,keys,unit] of [['windGraph',['wind_speed_10m','wind_gusts_10m'],' km/h'],['rainGraph',['precipitation'],' mm'],['probGraph',['precipitation_probability'],'%'],['hourTemp',['temperature_2m'],'°C'],['pressureGraph',['surface_pressure'],' hPa']]){$(id).addEventListener('pointerdown',e=>{if(!state.forecast)return;let h=state.forecast.hourly,i=h.time.findIndex(t=>t>=localHour());if(i<0)i=0;let r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*320,j=i+Math.max(0,Math.min(23,Math.round((x-35)/275*23)));if(!h.time[j])return;$('chartReadout').textContent=h.time[j].replace('T',' ')+' · '+keys.map(k=>val(h[k]?.[j],unit)).join(' / ')})}
 
-return {render:showWeather};}
+const renderBase=showWeather;
+function renderProfessional(){
+ const root=$('professionalData'), opened=new Set(Array.from(root.querySelectorAll('details[open]')).map(e=>e.dataset.group));root.replaceChildren();
+ const f=state.forecast,h=f?.hourly,d=f?.daily;
+ function group(name,rows){const box=document.createElement('details'),head=document.createElement('summary');box.dataset.group=name;box.open=opened.has(name);head.textContent=name;box.append(head);for(const [k,v] of rows){const row=document.createElement('p');row.textContent=k+'：'+v;box.append(row)}root.append(box);return box}
+ if(!h?.time){group('专业气象数据',[['状态','暂无预报']]);return}
+ const i=h.time.findIndex(t=>t>=localHour()),fmt=(v,u)=>Number.isFinite(v)?v.toFixed(1)+u:'暂无数据';
+ function windowValues(k,n){const a=i<0?[]:h[k]?.slice(i,i+n)||[];return a.length===n&&a.every(Number.isFinite)?a:null}
+ group('累计预报降水量',[6,12,24,48].map(n=>{const a=windowValues('precipitation',n);return ['未来'+n+'小时',a?fmt(a.reduce((x,y)=>x+y,0),' mm'):'暂无完整数据']}));
+ group('未来七天预报降水',d.time.map((t,j)=>[t,fmt(d.precipitation_sum?.[j],' mm')]));
+ group('48小时风况',[['最大预报风速','wind_speed_10m'],['最大预报阵风','wind_gusts_10m']].map(([label,k])=>{const a=windowValues(k,48);if(!a)return [label,'暂无完整数据'];const m=Math.max(...a);return [label,fmt(m/3.6,' m/s')+' · '+h.time[i+a.indexOf(m)].replace('T',' ')]}));
+ group('环境指标',[['能见度','visibility',' m'],['露点','dew_point_2m',' °C'],['云量','cloud_cover','%'],['地表土壤温度','soil_temperature_0cm',' °C'],['体感温度','apparent_temperature',' °C'],['降雪量','snowfall',' cm']].map(([label,k,u])=>[label,fmt(h[k]?.[i],u)]));
+ const j=d.time.indexOf(today());group('每日环境预报',[['日照时长',fmt(Number.isFinite(d.sunshine_duration?.[j])?d.sunshine_duration[j]/3600:null,' h')],['紫外线指数',fmt(d.uv_index_max?.[j],'')],['累计降雪',fmt(d.snowfall_sum?.[j],' cm')]]);
+}
+return {render(){renderBase();renderProfessional()}};}
