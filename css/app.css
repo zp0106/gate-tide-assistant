@@ -22,3 +22,6 @@ nav,html.dark nav{left:50%;right:auto;transform:translateX(-50%);width:min(100%,
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 .weatherArt{display:block;width:58px;height:44px;margin:5px auto}.dailyCard strong{margin-top:3px}
+
+/* V2.9 compact information hierarchy */
+main{max-width:720px}section{padding:14px!important;margin-block:10px!important;box-shadow:none!important}h1{font-size:1.25rem!important}h2{font-size:1.05rem!important;margin:0 0 10px!important}.hero .wave{max-height:42px;overflow:hidden}.hero #detail{font-size:.85rem}details{border-top:1px solid var(--edge,#b8c6ce);padding:10px 0}summary{cursor:pointer;font-weight:600;padding:6px 0}details p{margin:8px 0;overflow-wrap:anywhere}#comparePlaces label{display:flex;align-items:center;gap:8px;padding:6px}#comparePlaces input{width:auto;min-width:0}#professionalData .scroll,#compareResult{overflow-x:auto;max-width:100%}#tempchart{max-height:100px}#riskCard[hidden]{display:none!important}a{color:var(--accent,#267eae)}
