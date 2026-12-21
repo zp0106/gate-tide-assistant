@@ -1,2 +1,24 @@
-function createWeatherService({state,$,fetchForecast,validForecast,store,showWeather,tz}){async function loadWeather(){if(!state.loc)return;let id=++state.request;const target=state.loc;$('place').textContent=state.loc.name;$('weatherMsg').textContent='正在更新天气…';try{let f=await fetchForecast(target);if(id!==state.request||target!==state.loc)return;if(!validForecast(f))throw Error('数据缺失');state.forecast=f;state.loaded=Date.now();store('tide-weather-cache',JSON.stringify({loc:state.loc,forecast:state.forecast,loaded:state.loaded}));showWeather();$('weatherMsg').textContent='更新于 '+new Date(state.loaded).toLocaleString('zh-CN',{timeZone:tz})+'（北京时间）'}catch(e){if(id!==state.request||target!==state.loc)return;$('weatherMsg').textContent=state.forecast?'更新失败，以下为旧预报（'+new Date(state.loaded).toLocaleString('zh-CN',{timeZone:tz})+'），请勿视为实时数据。':'天气获取失败，请检查网络后刷新。'}}
-return {loadWeather};}
+function createWeatherService({state,$,fetchForecast,validForecast,store,showWeather,renderStatus=showWeather}){
+async function loadWeather(){
+ if(!state.loc)return;
+ const id=++state.request,target=state.loc;
+ $('place').textContent=target.name;
+ $('weatherMsg').textContent='';
+ state.forecastRefreshingLoc=target;renderStatus();
+ try{
+  const forecast=await fetchForecast(target);
+  if(id!==state.request||target!==state.loc)return;
+  if(!validForecast(forecast))throw Error('数据缺失');
+  state.forecast=forecast;state.loaded=Date.now();state.forecastFailedLoc=null;
+  store('tide-weather-cache',JSON.stringify({loc:target,forecast,loaded:state.loaded}));
+ }catch(e){
+  if(id!==state.request||target!==state.loc)return;
+  state.forecastFailedLoc=target;
+ }finally{
+  if(id===state.request&&target===state.loc){
+   state.forecastRefreshingLoc=null;showWeather();
+  }
+ }
+}
+return {loadWeather};
+}
