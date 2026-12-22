@@ -10,7 +10,27 @@ function homeForecastSummary(forecast,start){
  const rain=values('precipitation'),gust=values('wind_gusts_10m'),max=gust?Math.max(...gust):null;
  return {rain:rain?Number(rain.reduce((a,b)=>a+b,0).toFixed(2)):null,gust:max,gustTime:gust?times[gust.indexOf(max)]:null,start,end:times[23]};
 }
-function weatherIcon(code){if(!Number.isFinite(code)){const empty=document.createElement('span');empty.textContent='—';return empty}const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 64 48');svg.setAttribute('class','weatherArt');svg.setAttribute('aria-hidden','true');function shape(tag,attrs){let e=document.createElementNS(ns,tag);for(let [k,v] of Object.entries(attrs))e.setAttribute(k,v);svg.append(e)}if(code<=2){shape('circle',{cx:40,cy:17,r:10,fill:'#f4bd54'});for(let i=0;i<8;i++)shape('path',{d:'M40 2V5',stroke:'#e5a43d','stroke-width':2,'stroke-linecap':'round',transform:'rotate('+i*45+' 40 17)'})}if(code!==0){shape('path',{d:'M15 34C2 34 3 20 15 19C18 6 35 8 39 21C54 16 61 34 47 34Z',fill:'#b4d5e4',stroke:'#80b2c8','stroke-width':1.2})}if([45,48].includes(code)){for(let y of [38,43])shape('path',{d:'M12 '+y+'H51',stroke:'#8da9b9','stroke-width':2,'stroke-linecap':'round'})}else if(code>=95){shape('path',{d:'M33 30L24 41H31L27 48L42 36H34L38 30Z',fill:'#e8aa37'})}else if(code>=71&&code<=77||code===85||code===86){for(let x of [20,32,44])shape('circle',{cx:x,cy:41,r:2.5,fill:'#78b7d9'})}else if(code>=51){for(let x of [20,32,44])shape('path',{d:'M'+x+' 37l-3 7',stroke:'#329bc9','stroke-width':2.5,'stroke-linecap':'round'})}return svg}
+// V3.2.0 vector artwork; existing weather-code classifications stay unchanged.
+function weatherIcon(code){
+ if(!Number.isFinite(code)){const empty=document.createElement('span');empty.textContent='—';return empty}
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 64 48');svg.setAttribute('class','weatherArt');svg.setAttribute('aria-hidden','true');
+ function shape(tag,attrs){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);svg.append(e)}
+ const cx=code===0?32:43,cy=code===0?24:15;
+ if(code<=2){
+  shape('circle',{cx,cy,r:code===0?11:9,fill:'var(--weather-sun)',stroke:'#d39637','stroke-width':1.2});
+  for(let i=0;i<8;i++)shape('path',{d:'M'+cx+' '+(cy-(code===0?15:11))+'v-3',stroke:'#db9c38','stroke-width':2.1,'stroke-linecap':'round',transform:'rotate('+i*45+' '+cx+' '+cy+')'});
+ }
+ if(code!==0){
+  shape('path',{d:'M14 33a8 8 0 0 1-1-16 12 12 0 0 1 22-3 7 7 0 0 1 11 5 7 7 0 1 1 1 14Z',fill:'var(--weather-cloud)',stroke:'var(--weather-cloud-edge)','stroke-width':1.2,'stroke-linejoin':'round'});
+  shape('path',{d:'M15 20q2-9 10-10',stroke:'#fff','stroke-opacity':.67,'stroke-width':1.4,fill:'none','stroke-linecap':'round'});
+ }
+ if([45,48].includes(code)){for(const [y,x,w] of [[38,9,44],[43,16,31]])shape('path',{d:'M'+x+' '+y+'h'+w,stroke:'var(--weather-cloud-edge)','stroke-width':2,'stroke-linecap':'round'})}
+ else if(code>=95){shape('path',{d:'M33 29l-9 12h8l-3 7 14-16h-9l3-3Z',fill:'#f5b63e',stroke:'#c88b20','stroke-width':.7})}
+ else if(code>=71&&code<=77||code===85||code===86){for(const x of [18,32,46])shape('path',{d:'M'+(x-3)+' 41h6m-3-3v6m-2-5 4 4m0-4-4 4',stroke:'var(--weather-snow)','stroke-width':1.35,'stroke-linecap':'round'})}
+ else if(code>=51){for(const x of [18,32,46])shape('path',{d:'M'+x+' 36l-4 8',stroke:'var(--weather-rain)','stroke-width':2.6,'stroke-linecap':'round'})}
+ return svg
+}
 function createWeatherView({state,$,weather,val,wind,level,today,localHour,graph,tz,dayDetail}){
 function renderHomeSummary(){
  const loc=state.loc;const data=homeForecastSummary(loc?state.forecast:null,localHour());
