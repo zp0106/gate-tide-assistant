@@ -3,7 +3,7 @@
 'use strict';
 const N=288,STEP=300000;
 const median=a=>{const x=a.slice().sort((a,b)=>a-b);return x.length%2?x[(x.length-1)/2]:(x[x.length/2-1]+x[x.length/2])/2};
-function timeAxis(labels,x0,x1,now=Date.now()){
+function timeAxis(labels,x0,x1,now=Date.now(),allowThree=false){
  if(!Array.isArray(labels)||labels.length<3||!(x1>x0))throw Error('时间刻度识别不完整，请截取完整的一天趋势图');
  const year=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Shanghai',year:'numeric'}).format(now)),points=[];
  for(const l of labels){const m=String(l.t).match(/^(\d{2})-(\d{2})\s*(\d{2}):(\d{2}):(\d{2})$/);if(!m||!Number.isFinite(l.x))continue;let [mo,d,h,mi,se]=m.slice(1).map(Number);if(mo<1||mo>12||d<1||d>31||h>23||mi>59||se>59)continue;
@@ -13,12 +13,15 @@ function timeAxis(labels,x0,x1,now=Date.now()){
   points.push({t,x:l.x})
  }
  if(points.length<3)throw Error('时间轴无法识别，请保留完整日期和时间');
- points.sort((a,b)=>a.x-b.x);let start=points[0].t,xspan=x1-x0,expected=xspan/(N-1),inliers=0;
- // ECharts labels are centered on ticks; last label can include the adjacent axis title.
- for(let i=0;i<points.length;i++){const p=points[i],n=(p.t-start)/STEP;if(!Number.isInteger(n)||n<0||n>=N||i&&p.t<=points[i-1].t)throw Error('只支持一天趋势图，请勿使用三天或七天图');const err=Math.abs(p.x-(x0+n*expected));if(err<=Math.max(6,xspan*.017))inliers++;if(err>Math.max(24,xspan*.04))throw Error('时间轴与一天图范围不一致')}
- if(inliers<2||Math.abs(points[0].x-x0)>Math.max(24,xspan*.04)||points[points.length-1].t-start<8*3600000)throw Error('无法确认一天图时间范围');
- if(start+(N-1)*STEP>now+6*3600000)throw Error('图片日期异常，请检查截图');
- return {start,points,width:expected}
+ points.sort((a,b)=>a.x-b.x);let start=points[0].t,xspan=x1-x0;
+ const validate=count=>{const expected=xspan/(count-1);let inliers=0;
+  for(let i=0;i<points.length;i++){const p=points[i],n=(p.t-start)/STEP;if(!Number.isInteger(n)||n<0||n>=count||i&&p.t<=points[i-1].t)return null;const err=Math.abs(p.x-(x0+n*expected));if(err<=Math.max(6,xspan*.017))inliers++;if(err>Math.max(24,xspan*.04))return null}
+  if(inliers<2||Math.abs(points[0].x-x0)>Math.max(24,xspan*.04)||points[points.length-1].t-start<count*STEP/3||start+(count-1)*STEP>now+6*3600000)return null;
+  return {start,points,width:expected,count};
+ };
+ let result=validate(288);if(!result&&allowThree)result=validate(864);
+ if(!result)throw Error(allowThree?'无法确认一天或三天趋势图；七天图暂不支持':'只支持一天趋势图，请勿使用三天或七天图');
+ return result
 }
 function groupRows(counts,min,maxGroup){let groups=[],buf=[];for(let y=0;y<counts.length;y++){if(counts[y]<min)continue;if(buf.length&&y-buf[buf.length-1]>2){groups.push(buf);buf=[]}buf.push(y)}if(buf.length)groups.push(buf);return groups.filter(q=>q.length<=maxGroup).map(q=>q.reduce((a,b)=>counts[a]>counts[b]?a:b))}
 function findGrid(img){const {width:w,height:h,data:d}=img;if(w<600||h<240||w*h>12000000)throw Error('图片尺寸不足或过大，请使用原始清晰截图');let maskMode=0,counts=new Float32Array(h);
@@ -51,6 +54,11 @@ function verticalFit(words,g){
  for(const a of entries)for(const b of entries){if(b.index-a.index<2)continue;const d=(a.value-b.value)/(b.index-a.index),top=a.value+a.index*d;if(d<=0||d>5||top>30)continue;const ins=entries.filter(q=>Math.abs(top-q.index*d-q.value)<.025);if(ins.length<4||Math.max(...ins.map(q=>q.index))-Math.min(...ins.map(q=>q.index))<4)continue;if(!best||ins.length>best.count)best={dy:d,top,count:ins.length}}
  return best
 }
+function consensusVertical(words,g){
+ const entries=words.map(q=>({index:Math.round((q.y-g.origin)/g.spacing),value:Number(String(q.t).replace(/^\.|\.$/g,'')),y:q.y})).filter(q=>Number.isFinite(q.value)&&q.index>=0&&q.index<=6&&Math.abs(q.y-g.origin-q.index*g.spacing)<g.spacing*.42);
+ let best=null;for(const a of entries)for(const b of entries){if(b.index-a.index<2)continue;const dy=(a.value-b.value)/(b.index-a.index),top=a.value+a.index*dy;if(dy<=0||dy>5||top>30)continue;const ins=entries.filter(q=>Math.abs(top-q.index*dy-q.value)<.025);if(ins.length<4||Math.max(...ins.map(q=>q.index))-Math.min(...ins.map(q=>q.index))<4)continue;const error=entries.reduce((v,q)=>v+Math.abs(top-q.index*dy-q.value),0);if(!best||ins.length>best.ins.length||ins.length===best.ins.length&&error<best.error)best={ins,error}}
+ if(!best)return null;const slopes=[];for(const a of best.ins)for(const b of best.ins)if(b.index-a.index>=2)slopes.push((a.value-b.value)/(b.index-a.index));if(!slopes.length)return null;const dy=median(slopes),top=median(best.ins.map(q=>q.value+q.index*dy));return {dy,top,count:best.ins.length}
+}
 function trace(img,g,axis){const {width:w,height:h,data:d}=img;let arrays=[],gaps=[];
  for(const type of ['red','green']){
   let a=[],missing=[];
@@ -74,5 +82,5 @@ function parseWords(tsv,box,scale){
  const lines=String(tsv||'').split('\n').slice(1),out=[];for(const line of lines){const c=line.split('\t');if(c[0]!=='5'||c.length<12)continue;const t=c.slice(11).join('\t').trim();if(!t)continue;out.push({t,x:box[0]+(+c[6]+ +c[8]/2)/scale,y:box[1]+(+c[7]+ +c[9]/2)/scale})}return out
 }
 function parseTimeWords(words){let res=[];for(let k=0;k<words.length;k++){let {t,x}=words[k];if(/^\d{2}-\d{2}$/.test(t)&&words[k+1]&&/^\d{2}:\d{2}:\d{2}$/.test(words[k+1].t)){t+=words[k+1].t;x=(x*5+words[k+1].x*8)/13}let m=t.match(/(\d{2}-\d{2})\s*(\d{2}:\d{2}:\d{2})/);if(m)res.push({t:m[1]+' '+m[2],x})}return res}
-return {timeAxis,findGrid,verticalFit,trace,parseWords,parseTimeWords};
+return {timeAxis,findGrid,verticalFit,consensusVertical,trace,parseWords,parseTimeWords};
 });

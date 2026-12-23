@@ -43,7 +43,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
    const chooser=page.waitForEvent('filechooser');await page.click('#waterBetaConsent');await page.click('#waterBetaChoose');await(await chooser).setFiles(process.env.WATER_TEST_PNG);
    await page.waitForFunction(()=>document.querySelector('#waterBetaResults').hidden===false||document.getElementById('waterBetaStatus').textContent.startsWith('未能计算'),{},{timeout:60000});
    assert(await page.locator('#waterBetaResults').isVisible(),await page.locator('#waterBetaStatus').innerText());
-   const count=await page.locator('#waterBetaEvents .waterEvent').count();assert.equal(count,2);
+   const count=await page.locator('#waterBetaEvents [data-kind="引水估算"]').count();assert.equal(count,2);
    if(process.env.WATER_BETA_PREVIEW&&viewport.width<500){await page.locator('#waterBetaResults').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_BETA_PREVIEW,fullPage:true})}
    await page.getByText('查看、修正及保存',{exact:true}).first().click();assert(await page.locator('#waterBetaCorrection').isVisible());
    await page.locator('#waterBetaStartRange').evaluate(e=>{e.value=Number(e.value)+1;e.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -52,7 +52,19 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
    const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('tide-water-beta-history-v1')));
    assert.equal(data.length,1);assert(data[0].confirmed);assert(!JSON.stringify(data).includes('data:image'));
 
-   if(process.env.WATER_TEST_3D){const chooser2=page.waitForEvent('filechooser');await page.click('#waterBetaChoose');await(await chooser2).setFiles(process.env.WATER_TEST_3D);await page.waitForFunction(()=>document.getElementById('waterBetaStatus').textContent.startsWith('未能计算'),{},{timeout:60000});assert((await page.locator('#waterBetaStatus').innerText()).includes('一天图'));assert(!(await page.locator('#waterBetaResults').isVisible()))}
+   if(process.env.WATER_TEST_3D){
+    const chooser2=page.waitForEvent('filechooser');await page.click('#waterBetaChoose');await(await chooser2).setFiles(process.env.WATER_TEST_3D);
+    await page.waitForFunction(()=>!document.querySelector('#waterBetaResults').hidden||document.getElementById('waterBetaStatus').textContent.startsWith('未能计算'),{},{timeout:90000});
+    assert(await page.locator('#waterBetaResults').isVisible(),await page.locator('#waterBetaStatus').innerText());console.log('THREE',await page.locator('#waterBetaTideSummary').innerText(),await page.locator('#waterBetaAnchors').innerText());
+    assert.equal(await page.locator('#waterBetaEvents [data-kind="candidate"]').count(),4);assert.equal(await page.locator('#waterBetaEvents [data-kind="noResponse"]').count(),2);
+    assert(!(await page.locator('#waterBetaEvents').innerText()).includes('累积引水量（估算）'),'no automatic three-day numbers');
+    if(process.env.WATER_MULTI_PREVIEW&&viewport.width<500){await page.locator('#waterBetaTideSummary').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_MULTI_PREVIEW,fullPage:true})}
+    await page.getByText('查看候选与复核时间',{exact:true}).last().click();assert(await page.locator('#waterBetaSave').isHidden());assert((await page.locator('#waterBetaRecalc').innerText()).includes('须先核对'));
+    await page.check('#waterBetaConfirmed');assert((await page.locator('#waterBetaRecalc').innerText()).includes('三天图粗略试算'));assert(await page.locator('#waterBetaSave').isHidden());assert.equal(await page.locator('#waterBetaHistory .waterHistoryRow').count(),1);
+   }
+   if(process.env.WATER_TEST_EDGE){const chooser3=page.waitForEvent('filechooser');await page.click('#waterBetaChoose');await(await chooser3).setFiles(process.env.WATER_TEST_EDGE);await page.waitForFunction(()=>!document.querySelector('#waterBetaResults').hidden||document.getElementById('waterBetaStatus').textContent.startsWith('未能计算'),{},{timeout:90000});assert(await page.locator('#waterBetaResults').isVisible(),await page.locator('#waterBetaStatus').innerText());assert.equal(await page.locator('#waterBetaEvents [data-kind="引水估算"]').count(),1);assert.equal(await page.locator('#waterBetaEvents [data-kind="partial"]').count(),2);assert((await page.locator('#waterBetaEvents [data-kind="partial"]').first().innerText()).includes('疑似关闸'));assert((await page.locator('#waterBetaEvents [data-kind="partial"]').last().innerText()).includes('疑似开闸'));
+      if(process.env.WATER_EDGE_PREVIEW&&viewport.width<500){await page.locator('#waterBetaTideSummary').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_EDGE_PREVIEW,fullPage:true})}
+   }
    await page.reload();await page.click('#waterBetaOpen');assert(!(await page.locator('#waterBetaHistory').isVisible()));await page.click('#waterBetaConsent');assert.equal(await page.locator('#waterBetaHistory .waterHistoryRow').count(),1);
    await page.click('[data-tab=home]');await page.click('#waterBetaOpen');assert(await page.locator('#waterBetaRisk').isVisible());assert(!(await page.locator('#waterBetaHistory').isVisible()));
  }else{

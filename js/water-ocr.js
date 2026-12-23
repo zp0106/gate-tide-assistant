@@ -16,15 +16,19 @@ async function analyze(file,progress=()=>{},now=Date.now()){
   async function recognize(box,psm,allow){let c=crop(canvas,box);await worker.setParameters({tessedit_pageseg_mode:String(psm),tessedit_char_whitelist:allow});let result=await timed(worker.recognize(c.canvas,{}, {text:true,tsv:true}),30000,'文字识别超时，请选择更清晰的一天图');return WaterImage.parseWords(result.data.tsv,c.box,c.scale)}
   progress('校验时间轴与水位刻度…');
   let xWords=await recognize([Math.max(0,g.x0-w*.10),g.yEnd+2*w/945,Math.min(w,g.x1+w*.067),g.yEnd+w*.039],7,'0123456789-: ');
-  const time=WaterImage.timeAxis(WaterImage.parseTimeWords(xWords),g.x0,g.x1,now);
+  const time=WaterImage.timeAxis(WaterImage.parseTimeWords(xWords),g.x0,g.x1,now,true);const multi=time.count===864,fit=multi?WaterImage.consensusVertical:WaterImage.verticalFit;
   let yw=await recognize([g.x0-w*.075,g.origin-w*.023,g.x0,g.yEnd+w*.014],6,'0123456789.');
-  let y=WaterImage.verticalFit(yw,g);
-  if(!y){let extra=[];for(let i=0;i<7;i++){let cy=g.origin+i*g.spacing,part=await recognize([g.x0-w*.08,cy-g.spacing*.38,g.x0-1,cy+g.spacing*.38],7,'0123456789.');if(part.length)extra.push({t:part.map(p=>p.t).join(''),y:cy,x:g.x0-1})}y=WaterImage.verticalFit(extra,g)}
+  let y=fit(yw,g);
+  if(!y){let extra=[];for(let i=0;i<7;i++){let cy=g.origin+i*g.spacing,part=await recognize([g.x0-w*.08,cy-g.spacing*.38,g.x0-1,cy+g.spacing*.38],7,'0123456789.');if(part.length)extra.push({t:part.map(p=>p.t).join(''),y:cy,x:g.x0-1})}y=fit(extra,g)}
   if(!y)throw Error('水位刻度无法交叉核验，请使用完整清晰的一天图');
-  progress('正在提取两条曲线并计算…');let series={start:time.start,...WaterImage.trace(image,g,y)};
-  if(!WaterEstimate.validSeries(series))throw Error('识别后的水位数据无效，未进行计算');
+  progress('正在提取两条曲线并计算…');let series={start:time.start,...(multi?WaterMultiImage.trace(image,g,y):WaterImage.trace(image,g,y))};
+  if(!(multi?WaterMulti.valid(series):WaterEstimate.validSeries(series)))throw Error('识别后的水位数据无效，未进行计算');
   // Return no image bytes; just local reconstructed series and quality metadata.
-  return {series,events:WaterEstimate.detect(series),meta:{width:w,height:h,missing:series.gaps,pixelMetres:y.dy/g.spacing,axisCount:time.points.length}};
+  let anchors=[],tableCount=0;
+  if(multi&&h>g.yEnd+200){progress('辅助校验可见历史水位表…');try{const words=await recognize([w*.02,Math.max(g.yEnd+w*.18,h*.51),w*.94,h*.94],6,'0123456789-:. ');const rows=WaterMultiImage.tableRows(words,w);tableCount=rows.length;anchors=WaterMultiImage.checkTable(image,g,y,series,rows)}catch(e){/* Table is optional, not a reason to reject valid curves. */}}
+  let events=multi?WaterMulti.classify(series):WaterEstimate.detect(series);
+  if(!multi){const extra=WaterMulti.classify(series).filter(e=>e.kind==='partial'||e.kind==='noResponse').filter(e=>!events.some(d=>e.kind==='partial'&&(e.end===null?d.end>=e.start:d.start<=e.end)||e.kind==='noResponse'&&e.peak>=d.start&&e.peak<=d.end));events=[...events,...extra].sort((a,b)=>(a.start??a.peak??a.end)-(b.start??b.peak??b.end))}
+  return {series,events,meta:{width:w,height:h,days:multi?3:1,missing:series.gaps,pixelMetres:y.dy/g.spacing,axisCount:time.points.length,anchors,tableCount,restored:series.restored||0}};
  }finally{if(worker)await worker.terminate().catch(()=>{});canvas.width=canvas.height=1}
 }
 root.WaterOCR={analyze};

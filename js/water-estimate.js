@@ -1,7 +1,7 @@
 /* Retrospective experimental estimates only. No gate commands or measured discharge. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.WaterEstimate=api})(globalThis,function(){
 'use strict';
-const N=288,STEP=300000,VERSION='3.3.0-beta.1';
+const N=288,STEP=300000,VERSION='3.4.0';
 const median=x=>{const q=x.slice().sort((a,b)=>a-b);return q.length%2?q[(q.length-1)/2]:(q[q.length/2-1]+q[q.length/2])/2};
 const round2=x=>Math.round(x*100)/100;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
