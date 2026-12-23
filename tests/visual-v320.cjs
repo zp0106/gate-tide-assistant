@@ -12,5 +12,5 @@ for(const code of [0,1,2,3,45,48,51,55,61,65,71,75,80,85,95,99]){
 const icon=icons(code);assert.equal(icon.tag,'svg');assert.equal(icon.attrs['aria-hidden'],'true');assert(icon.children.length>1);
 }
 assert.equal(icons(null).textContent,'—');
-assert.equal(JSON.parse(read('version.json')).version,'3.3.0-beta.1');
+assert.equal(JSON.parse(read('version.json')).version,'3.3.1-beta.1');
 console.log('Visual assets and cache checks passed');

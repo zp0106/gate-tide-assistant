@@ -14,8 +14,16 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
  await page.goto(origin);
  assert(await page.locator('#waterOpen').isVisible());assert(await page.locator('#waterBetaOpen').isVisible());
- assert(await page.evaluate(()=>{const a=document.getElementById('waterOpen'),b=document.getElementById('waterBetaOpen');return a.parentElement===b.parentElement&&a.nextElementSibling===b&&a.parentElement.dataset.homeModule==='water'}),'water shortcut and estimate must stay adjacent in one home card');
+ assert(await page.evaluate(()=>{const a=document.getElementById('waterOpen'),b=document.getElementById('waterBetaOpen');return a.parentElement!==b.parentElement&&a.parentElement.nextElementSibling===b.parentElement&&a.parentElement.dataset.homeModule==='water'&&b.parentElement.dataset.homeModule==='waterEstimate'}),'water and estimate are independent, adjacent by default');
  if(process.env.WATER_HOME_PREVIEW&&viewport.width<500){await page.locator('[data-home-module="water"]').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_HOME_PREVIEW})}
+ // Real controls: hide the estimate alone, move it above water, and persist on reload.
+ await page.click('[data-tab=settings]');const label='每潮引水估算（测试版）';
+ const control=(verb,name=label)=>page.getByRole('button',{name:verb+name,exact:true});
+ if(process.env.WATER_LAYOUT_PREVIEW&&viewport.width<500){await page.locator('#layoutList').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_LAYOUT_PREVIEW})}
+ await control('隐藏').click();await page.click('[data-tab=home]');assert(await page.locator('#waterOpen').isVisible());assert(!(await page.locator('#waterBetaOpen').isVisible()));
+ await page.click('[data-tab=settings]');await control('显示').click();await control('上移').click();await page.reload();await page.click('[data-tab=home]');assert(await page.evaluate(()=>document.querySelector('[data-home-module=waterEstimate]').nextElementSibling===document.querySelector('[data-home-module=water]')));
+ await page.click('[data-tab=settings]');await control('隐藏','九曲河水情监控').click();await page.click('[data-tab=home]');assert(!(await page.locator('#waterOpen').isVisible()));assert(await page.locator('#waterBetaOpen').isVisible());
+ await page.click('[data-tab=settings]');await page.click('#layoutReset');await page.click('[data-tab=home]');assert(await page.locator('#waterOpen').isVisible());assert(await page.locator('#waterBetaOpen').isVisible());
  await page.click('#waterBetaOpen');assert(await page.locator('#waterBetaRisk').isVisible());assert((await page.locator('#waterBetaRisk').innerText()).includes('不得用于闸门调度'));
  await page.click('#waterBetaDecline');assert(await page.locator('#waterOpen').isVisible());assert(!requests.some(x=>x.url.includes('/vendor/ocr/')));
  await page.click('#waterBetaOpen');
