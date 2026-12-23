@@ -10,6 +10,13 @@ function sm(a,i){return median(a.slice(Math.max(0,i-1),Math.min(a.length,i+2)))}
 function estimate(s,i,j){if(!validSeries(s)||!Number.isInteger(i)||!Number.isInteger(j)||i<0||j>=N||j-i<1)return null;let a=s.inner,low=round2(median(a.slice(Math.max(0,i-2),i+1))),high=round2(Math.max(...Array.from({length:j-i+1},(_,k)=>sm(a,i+k))));let d=round2(high-low);if(!(d>0&&high>0))return null;
  let hours=(j-i)*STEP/3600000,flow=7.91*Math.pow(d,0.492)*Math.pow(high,1.7),volume=flow*hours*.36;
  if(!finite(volume)||volume<=0)return null;return {hours,high,low,difference:d,flow,volume}}
+// A fully visible suspicious early closure can be trial-calculated with the unchanged day formula.
+function trialForEarly(s,e){if(e?.kind!=='earlyClose'||!Number.isInteger(e.start)||!Number.isInteger(e.end)||e.start<1||e.end>=N-1)return null;return estimate(s,e.start,e.end)}
+function formatCopy(start,end,c,opts={}){
+ if(!finite(start)||!finite(end)||end<=start||!c||!['hours','low','high','difference','flow','volume'].every(k=>finite(c[k]))||c.volume<=0)return null;
+ const fmt=t=>new Date(t+8*3600000).toISOString().slice(0,16).replace('T',' ');
+ return [opts.early?(opts.paired?'双图重叠 · 一天图疑似提前关闸试算':opts.multi?'三天图疑似提前关闸 · 粗略试算':'疑似提前关闸 · 引水量试算'):opts.paired?'双图重叠区 · 一天图独立估算':opts.multi?'三天图 · 候选时间试算':'单潮引水估算',opts.confirmed?'已核对时间（非实测流量确认）':'时间待复核','开闸时间：'+fmt(start),'关闸时间：'+fmt(end),'历时：'+Math.round(c.hours*60)+' 分钟','开闸前内河稳定水位：'+c.low.toFixed(2)+' m','内河最高水位：'+c.high.toFixed(2)+' m','水位差：'+c.difference.toFixed(2)+' m','平均流量（估算）：'+c.flow.toFixed(1)+' m³/s','引水量（估算）：'+c.volume.toFixed(1)+' 万m³','仅供个人参考，非实测水量'].join('\n')
+}
 function regression(x,y){let n=x.length,sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=x[i];sy+=y[i];sxx+=x[i]*x[i];sxy+=x[i]*y[i]}const den=n*sxx-sx*sx;if(Math.abs(den)<1e-9)return null;const slope=(n*sxy-sx*sy)/den;return {slope,intercept:(sy-slope*sx)/n}}
 function huber(v,d=.008){const a=Math.abs(v);return a<=d?.5*v*v:d*(a-.5*d)}
 // Model comparison: only a secondary candidate; water level alone cannot establish gate position.
@@ -45,7 +52,7 @@ function detect(s){if(!validSeries(s))return [];let a=s.inner,b=s.outer,z=bridge
  const review=uncertainty>=5||c.length>0||calc.difference<.25||Math.abs(z[close])<.025;
  out.push({kind:'引水估算',start,end:proposedEnd,...adjusted,review,uncertainty,alternatives:candidates,changes:c,confirmed:false});
  }return out}
-function record(s,event){let c=estimate(s,event.start,event.end);if(!c)return null;return {start:s.start+event.start*STEP,end:s.start+event.end*STEP,...c,kind:'引水估算',version:VERSION,confirmed:!!event.confirmed,review:!!event.review}}
+function record(s,event){const early=event.kind==='earlyClose';if(early&&!event.confirmed)return null;let c=early?trialForEarly(s,event):estimate(s,event.start,event.end);if(!c)return null;return {start:s.start+event.start*STEP,end:s.start+event.end*STEP,...c,kind:'引水估算',version:early?'3.4.2':VERSION,confirmed:!!event.confirmed,review:early||!!event.review}}
 function validRecord(r){return r&&finite(r.start)&&finite(r.end)&&r.end>r.start&&finite(r.volume)&&r.volume>0&&r.kind==='引水估算'}
 function mergeHistory(history,rec){let list=Array.isArray(history)?history.filter(validRecord):[];if(!validRecord(rec))return list;let overlapping=list.filter(x=>x.start<rec.end&&rec.start<x.end);
  // Replace a matching event only after the user presses save for the newly reviewed candidate. Reject ambiguous overlap.
@@ -53,5 +60,5 @@ function mergeHistory(history,rec){let list=Array.isArray(history)?history.filte
  return [...list.filter(x=>!overlapping.includes(x)),rec].sort((a,b)=>a.start-b.start)}
 const dayKey=t=>new Date(t+8*3600000).toISOString().slice(0,10);
 function aggregate(history){const days=new Map();for(const r of history.filter(validRecord)){let date=dayKey(r.start),d=days.get(date)||{date,count:0,volume:0};d.count++;d.volume+=r.volume;days.set(date,d)}return [...days.values()].sort((a,b)=>b.date.localeCompare(a.date))}
-return {validSeries,estimate,detect,record,mergeHistory,aggregate,dayKey,STEP,VERSION};
+return {validSeries,estimate,trialForEarly,formatCopy,detect,record,mergeHistory,aggregate,dayKey,STEP,VERSION};
 });

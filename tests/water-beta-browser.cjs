@@ -71,7 +71,19 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
     await page.waitForFunction(()=>!document.querySelector('#waterBetaResults').hidden||document.getElementById('waterBetaStatus').textContent.startsWith('未能计算'),{},{timeout:90000});
     assert(await page.locator('#waterBetaResults').isVisible(),await page.locator('#waterBetaStatus').innerText());
     const card=page.locator('#waterBetaEvents [data-kind="earlyClose"]');assert.equal(await card.count(),1,await page.locator('#waterBetaEvents').innerText());
-    assert.equal(await card.locator('.waterTideTime').count(),2);if(multi)assert.equal(await page.locator('#waterBetaEvents [data-kind="pairedDay"]').count(),1);assert((await card.innerText()).includes('不自动估算'));assert(!(await card.innerText()).includes('万m³'));
+    assert.equal(await card.locator('.waterTideTime').count(),2);
+    if(multi){assert.equal(await page.locator('#waterBetaEvents [data-kind="pairedDay"]').count(),1);assert((await card.innerText()).includes('一天图读数试算'));assert((await card.innerText()).includes('万m³'));assert((await card.innerText()).includes('不保存或计入历史'));await card.getByRole('button',{name:'查看、修正及重算'}).click();assert(await page.locator('#waterBetaSave').isHidden());assert((await page.locator('#waterBetaRecalc').innerText()).includes('须先核对'));await page.check('#waterBetaConfirmed');assert((await page.locator('#waterBetaRecalc').innerText()).includes('三天图粗略试算'));assert(await page.locator('#waterBetaSave').isHidden())}
+    else{
+     assert((await card.innerText()).includes('自动试算'));assert((await card.innerText()).includes('万m³'));
+     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.__waterCopy=v}}}));
+     await card.getByRole('button',{name:'复制本潮估算'}).click();assert((await page.evaluate(()=>window.__waterCopy)).includes('疑似提前关闸'));assert((await page.evaluate(()=>window.__waterCopy)).includes('非实测水量'));
+     await card.getByRole('button',{name:'查看、修正及重算'}).click();assert(await page.locator('#waterBetaSave').isDisabled());
+     const before=await page.locator('#waterBetaRecalc').innerText();
+     await page.locator('#waterBetaEndRange').evaluate(e=>{e.value=Number(e.value)+1;e.dispatchEvent(new Event('input',{bubbles:true}))});
+     assert.notEqual(await page.locator('#waterBetaRecalc').innerText(),before);assert(await page.locator('#waterBetaSave').isDisabled());
+     await page.locator('#waterBetaCopyResult').click();assert((await page.evaluate(()=>window.__waterCopy)).includes('180 分钟'));
+     await page.check('#waterBetaConfirmed');assert(await page.locator('#waterBetaSave').isEnabled());assert.equal(await page.locator('#waterBetaHistory .waterHistoryRow').count(),1);
+    }
     console.log('EARLY',await card.innerText());
     if(fixture===process.env.WATER_TEST_EARLY_MULTI&&process.env.WATER_EARLY_PREVIEW&&viewport.width<500){await card.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_EARLY_PREVIEW});}
    }

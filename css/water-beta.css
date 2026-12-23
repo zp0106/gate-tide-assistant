@@ -49,3 +49,5 @@ html.dark .waterAlert{color:#f8c480}
 
 .waterModes button[aria-pressed=false]{color:var(--ink);background:var(--surface);border:1px solid var(--edge)}
 .waterModes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+
+.waterCopyGroup{margin:.5rem 0}.waterCopyFallback{width:100%;box-sizing:border-box;resize:vertical;font:inherit}

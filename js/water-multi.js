@@ -44,6 +44,8 @@ function matchHistory(e,s,history){if(e.start===null||e.end===null||!Array.isArr
 // levels only for display; never change the formula or stable one-day path.
 function preciseVolume(s,i,j){if(!valid(s)||s.inner.length!==864||!Number.isInteger(i)||!Number.isInteger(j)||i<2||j>=s.inner.length-2||j<=i)return null;const a=s.estimateInner||s.inner;if(a.length!==864||!a.every(v=>Number.isFinite(v)&&v>=0&&v<=30))return null;const p=a.slice(i-2,i+1),z=a.slice(i,j+1),low=(median(p)+p.reduce((v,x)=>v+x,0)/p.length)/2,high=(max(smooth(z,3))+max(smooth(z,5)))/2,difference=high-low;if(difference<=0||high<=0)return null;const hours=(j-i)*STEP/3600000,flow=7.91*difference**.492*high**1.7,volume=flow*hours*.36;return {hours,high,low,difference,flow,volume}}
 function preview(s,i,j){if(!valid(s)||s.inner.length!==864||!Number.isInteger(i)||!Number.isInteger(j)||i<2||j>=s.inner.length-2||j<=i)return null;const a=s.inner,round=x=>Math.round(x*100)/100,low=round(median(a.slice(i-2,i+1))),high=round(max(smooth(a.slice(i,j+1)))),difference=round(high-low);if(difference<.11||high<=0)return null;if(s.estimateInner){const q=preciseVolume(s,i,j);return q&&q.difference>=.11-1e-9?q:null}const hours=(j-i)*STEP/3600000,flow=7.91*difference**.492*high**1.7,volume=flow*hours*.36;return {hours,high,low,difference,flow,volume}}
+// Early-closure reference volume reuses the existing preview formula; no new boundary inference.
+function trialForEarly(s,e,meta={}){if(e?.kind!=='earlyClose'||e.source==='pair-conflict'||meta.relaxedTrace||!Number.isInteger(e.start)||!Number.isInteger(e.end))return null;return preview(s,e.start,e.end)}
 // Repeatability diagnostic only. Agreement under small pixel/time perturbations
 // does not establish actual gate times or real water-volume accuracy.
 function stability(s,e){
@@ -80,5 +82,5 @@ function pairedSensitivity(s,e,stress){
  if(spread>20)return null;
  return {low,high,startMinutes:u*5,endMinutes:v*5,spread,scenarios:values.length,checkedBoundary}
 }
-return {preciseVolume,pairedSensitivity,valid,classify,edges,matchHistory,preview,earlyRecession,sensitivity,stability,STEP,peaks};
+return {preciseVolume,trialForEarly,pairedSensitivity,valid,classify,edges,matchHistory,preview,earlyRecession,sensitivity,stability,STEP,peaks};
 });
