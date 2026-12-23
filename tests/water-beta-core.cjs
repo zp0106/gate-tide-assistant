@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const H=require('../js/water-estimate.js');
+const A=require('../js/water-image.js');
+const base=Date.parse('2026-12-22T09:41:00+08:00');
+function fixture(){let inner=[],outer=[];for(let i=0;i<288;i++){let z=4+Math.max(0,Math.min(i-45,30))*.02;inner.push(+z.toFixed(2));outer.push(i>=40&&i<125?4.9:3.8)}return {start:base,inner,outer}}
+let f=fixture();
+assert.equal(H.validSeries(f),true);assert.equal(H.validSeries({...f,inner:f.inner.slice(1)}),false);
+const result=H.estimate(f,45,125);assert.equal(result.hours,80*5/60);assert(result.volume>0);assert.equal(H.estimate(f,125,45),null);
+assert.equal(H.estimate({...f,inner:f.inner.map(()=>4)},45,125),null);
+const c=H.detect(f);assert.equal(c.length,1);assert(c[0].start<c[0].end);assert(!c.some(e=>e.kind==='排水'));
+assert.equal(H.detect({...f,inner:f.inner.map(()=>4)}).length,0);
+assert.equal(H.detect({...f,outer:f.outer.map((v,i)=>i>=125?5:v)}).length,0,'open interval at end not counted');
+const rec=H.record(f,c[0]);assert(rec.start<rec.end);let h=H.mergeHistory([],rec);assert.equal(h.length,1);assert.equal(H.mergeHistory(h,rec).length,1);assert.equal(H.aggregate(h).length,1);
+const dayLabels=[{t:'12-22 09:41:00',x:112},{t:'12-22 17:06:00',x:320},{t:'12-23 00:31:00',x:528},{t:'12-23 07:56:00',x:736}];
+const axis=A.timeAxis(dayLabels,112,781,Date.parse('2026-12-23T09:37:00+08:00'));assert.equal(axis.start,base);
+const three=[{t:'12-20 11:51:00',x:112},{t:'12-21 10:11:00',x:320},{t:'12-22 08:31:00',x:528},{t:'12-23 06:51:00',x:736}];assert.throws(()=>A.timeAxis(three,112,781,Date.parse('2026-12-23T11:46:00+08:00')),/一天/);
+assert.throws(()=>A.timeAxis(dayLabels.slice(0,1),112,781,base),/时间/);
+console.log('Water beta pure checks passed');
+const shortGap=fixture();shortGap.outer[83]=shortGap.inner[83]-.006;
+assert.equal(H.detect(shortGap).length,1,'brief tiny head gap must not split the candidate');assert(H.detect(shortGap)[0].end>=120,'brief noise must not truncate the event');
+const seven=[{t:'12-16 11:51:00',x:112},{t:'12-18 16:01:00',x:320},{t:'12-20 20:11:00',x:528},{t:'12-23 00:21:00',x:736}];assert.throws(()=>A.timeAxis(seven,112,781,Date.parse('2026-12-23T11:46:00+08:00')),/一天/);
+const sw=require('node:fs').readFileSync(require('path').resolve(__dirname,'../sw.js'),'utf8');
+assert(sw.includes('OCR_ASSETS')&&sw.includes('OCR_CACHE')&&sw.includes('vendor/ocr/eng.traineddata.gz'),'local lazy OCR cache');
+assert(!/c\.addAll\(OCR_ASSETS/.test(sw),'OCR not preloaded into ordinary app install');

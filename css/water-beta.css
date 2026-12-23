@@ -1,0 +1,41 @@
+/* Beta uses the existing V3.2 dashboard palette and navigation. */
+.waterBetaLink{margin-top:10px!important;border-top:1px solid var(--edge)!important}
+.betaTag{display:inline-block;font-size:.68em;font-weight:700;padding:3px 7px;border-radius:6px;border:1px solid #dcac70;color:#935214;background:#fff2de;white-space:normal;line-height:1.2}
+html.dark .betaTag{color:#ffcf88;background:#413126;border-color:#846340}
+.waterBetaTop{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:15px}
+.waterNotice,.waterRisk{border:1px solid var(--edge);background:var(--soft);border-radius:12px;padding:12px;margin:12px 0}
+.waterRisk{border-color:#d8ad78;background:#fff5e5;color:#6e461a}
+html.dark .waterRisk{background:#3d3024;color:#f4d5a8;border-color:#8d6a3f}
+.waterRisk p,.waterNotice li{font-size:.91em;line-height:1.65}
+.waterNotice ol{margin:8px 0;padding-left:1.4em}
+.waterActions{display:flex;flex-wrap:wrap;gap:4px}
+.waterActions button{flex:1;min-width:112px;margin:2px}
+.waterActions .secondary,#waterBetaBack{background:var(--surface);color:var(--ink);border:1px solid var(--edge)}
+#waterBetaStatus{min-height:1.6em;overflow-wrap:anywhere}
+.waterMuted{font-size:.86em;color:var(--muted)}
+.waterEvent,.waterHistoryRow{padding:12px 10px;margin:10px 0;border:1px solid var(--edge);border-radius:12px;background:var(--soft);overflow-wrap:anywhere}
+.waterEvent h4{margin:0 0 8px}
+.waterVolumeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.waterVolumeGrid>div{background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:8px;min-width:0;overflow-wrap:anywhere}
+.waterVolumeGrid small{display:block;color:var(--muted)}
+.waterVolumeGrid strong{display:block;font-size:1.05em;font-weight:750}
+#waterBetaGraph{display:block;width:100%;height:auto;background:var(--surface);border:1px solid var(--edge);border-radius:8px;touch-action:pan-y}
+#waterBetaCorrection{border-top:1px solid var(--edge);margin-top:18px}
+#waterBetaCorrection input[type=range]{display:block;width:100%;min-height:36px;margin:8px 0 12px;accent-color:var(--accent)}
+#waterBetaCorrection label{display:block;font-size:.92em}
+#waterBetaCorrection .waterCheck{display:flex;gap:7px;align-items:flex-start;margin:9px 0}
+#waterBetaConfirmed{min-height:auto;min-width:20px;height:20px;accent-color:var(--accent)}
+#waterBetaPickStart[aria-pressed=true],#waterBetaPickEnd[aria-pressed=true]{outline:3px solid #e8ab55}
+#waterBetaSave:disabled,#waterBetaConsent:disabled{opacity:.6}
+#waterBetaSummary .waterHistoryRow{font-size:.90em}
+.waterAlert{color:#a35b10;font-size:.88em}
+html.dark .waterAlert{color:#f8c480}
+
+#waterBeta [hidden]{display:none!important}
+.waterStep{font-size:.82em;font-weight:700;letter-spacing:.04em;margin:0 0 8px}
+.waterRisk h3{margin:4px 0 8px;font-size:1.12em}
+.waterRisk .waterActions{flex-direction:column;margin-top:14px}
+.waterRisk .waterActions button{width:100%;min-height:48px;margin:3px 0}
+.waterAccepted{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--accent);font-size:.88em;margin:12px 0}
+.waterAccepted button{font-size:.85em;background:var(--surface);border:1px solid var(--edge);color:var(--ink)}
+#waterBetaChoose:disabled{opacity:.6}

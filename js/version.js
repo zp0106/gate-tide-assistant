@@ -1,1 +1,1 @@
-async function autoVersion(){try{let r=await fetch('./version.json?'+Date.now(),{cache:'no-store'}),v=await r.json();$('updateNotice').hidden=v.version==='3.2.0'}catch(e){}}
+async function autoVersion(){try{let r=await fetch('./version.json?'+Date.now(),{cache:'no-store'}),v=await r.json();$('updateNotice').hidden=v.version==='3.3.0-beta.1'}catch(e){}}
