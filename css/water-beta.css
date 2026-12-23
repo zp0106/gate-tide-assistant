@@ -39,3 +39,13 @@ html.dark .waterAlert{color:#f8c480}
 .waterAccepted{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--accent);font-size:.88em;margin:12px 0}
 .waterAccepted button{font-size:.85em;background:var(--surface);border:1px solid var(--edge);color:var(--ink)}
 #waterBetaChoose:disabled{opacity:.6}
+
+.waterTideTimes{display:grid;gap:6px;margin:8px 0 12px}
+.waterTideTime{display:grid;grid-template-columns:minmax(75px,1fr) auto;align-items:center;column-gap:10px;row-gap:3px;background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:10px}
+.waterTideTime small{color:var(--muted);font-weight:650}.waterTideTime strong{font-size:1.45em;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.15}
+.waterTideDate{grid-column:2;text-align:right;font-size:.82em;color:var(--muted);font-variant-numeric:tabular-nums}
+.waterTideTimes p{margin:0 4px}.waterTrialRange{background:var(--surface);border:1px solid var(--edge);border-radius:9px;padding:10px;margin:9px 0}
+.waterTrialRange small,.waterTrialRange strong{display:block}.waterTrialRange strong{font-size:1.1em;font-variant-numeric:tabular-nums;margin:3px 0}.waterTrialRange p{margin:5px 0 0}
+
+.waterModes button[aria-pressed=false]{color:var(--ink);background:var(--surface);border:1px solid var(--edge)}
+.waterModes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}

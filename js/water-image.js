@@ -59,6 +59,16 @@ function consensusVertical(words,g){
  let best=null;for(const a of entries)for(const b of entries){if(b.index-a.index<2)continue;const dy=(a.value-b.value)/(b.index-a.index),top=a.value+a.index*dy;if(dy<=0||dy>5||top>30)continue;const ins=entries.filter(q=>Math.abs(top-q.index*dy-q.value)<.025);if(ins.length<4||Math.max(...ins.map(q=>q.index))-Math.min(...ins.map(q=>q.index))<4)continue;const error=entries.reduce((v,q)=>v+Math.abs(top-q.index*dy-q.value),0);if(!best||ins.length>best.ins.length||ins.length===best.ins.length&&error<best.error)best={ins,error}}
  if(!best)return null;const slopes=[];for(const a of best.ins)for(const b of best.ins)if(b.index-a.index>=2)slopes.push((a.value-b.value)/(b.index-a.index));if(!slopes.length)return null;const dy=median(slopes),top=median(best.ins.map(q=>q.value+q.index*dy));return {dy,top,count:best.ins.length}
 }
+// If a three-day axis OCR fails, independently decoded day-axis labels can
+// corroborate it only with the same chart geometry and a majority of visible ticks.
+function referenceVertical(words,g,ref){
+ if(!ref||!Number.isFinite(ref.axisTop)||!Number.isFinite(ref.axisDy)||!(ref.axisDy>0)||!g.width||!ref.width)return null;
+ const ratio=g.width/ref.width;if(Math.abs(ref.spacing*ratio-g.spacing)>g.spacing*.025||Math.abs(ref.origin*ratio-g.origin)>g.width*.012)return null;
+ const entries=words.map(q=>({i:Math.round((q.y-g.origin)/g.spacing),v:Number(String(q.t).replace(/^\.|\.$/g,'')),y:q.y})).filter(q=>Number.isFinite(q.v)&&q.i>=0&&q.i<=6&&Math.abs(q.y-g.origin-q.i*g.spacing)<g.spacing*.42);
+ const distinct=new Set(entries.map(q=>q.i)),agree=new Set(entries.filter(q=>Math.abs(ref.axisTop-q.i*ref.axisDy-q.v)<.035).map(q=>q.i));
+ if(agree.size<3||agree.size<=distinct.size/2||Math.max(...agree)-Math.min(...agree)<2)return null;
+ return {dy:ref.axisDy,top:ref.axisTop,count:agree.size,dayVerified:true}
+}
 function trace(img,g,axis){const {width:w,height:h,data:d}=img;let arrays=[],gaps=[];
  for(const type of ['red','green']){
   let a=[],missing=[];
@@ -82,5 +92,5 @@ function parseWords(tsv,box,scale){
  const lines=String(tsv||'').split('\n').slice(1),out=[];for(const line of lines){const c=line.split('\t');if(c[0]!=='5'||c.length<12)continue;const t=c.slice(11).join('\t').trim();if(!t)continue;out.push({t,x:box[0]+(+c[6]+ +c[8]/2)/scale,y:box[1]+(+c[7]+ +c[9]/2)/scale})}return out
 }
 function parseTimeWords(words){let res=[];for(let k=0;k<words.length;k++){let {t,x}=words[k];if(/^\d{2}-\d{2}$/.test(t)&&words[k+1]&&/^\d{2}:\d{2}:\d{2}$/.test(words[k+1].t)){t+=words[k+1].t;x=(x*5+words[k+1].x*8)/13}let m=t.match(/(\d{2}-\d{2})\s*(\d{2}:\d{2}:\d{2})/);if(m)res.push({t:m[1]+' '+m[2],x})}return res}
-return {timeAxis,findGrid,verticalFit,consensusVertical,trace,parseWords,parseTimeWords};
+return {timeAxis,findGrid,verticalFit,consensusVertical,referenceVertical,trace,parseWords,parseTimeWords};
 });

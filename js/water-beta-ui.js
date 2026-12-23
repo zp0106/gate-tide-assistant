@@ -4,11 +4,18 @@
 const el=id=>document.getElementById(id);
 if(!el('waterBeta'))return;
 const H=WaterEstimate,key='tide-water-beta-history-v1',ns='http://www.w3.org/2000/svg';
-let current=null,selected=-1,target='start',busy=false,consent=false,generation=0,graphL=0,graphR=287;
+let current=null,selected=-1,target='start',busy=false,consent=false,generation=0,graphL=0,graphR=287,mode='day',pending={},pendingMultiFile=null,pendingFailureFile=null;
 function name(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function svgEl(tag,attr){const n=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attr))n.setAttribute(k,String(v));return n}
 function formatTime(t){return new Date(t+8*3600000).toISOString().slice(0,16).replace('T',' ')}
 function stamp(i){return current.series.start+i*H.STEP}
+function timeRows(row,e){
+ const pairs=[['疑似开闸',e.start],['疑似关闸',e.end]].filter(q=>Number.isInteger(q[1]));
+ const box=name('div',undefined,'waterTideTimes');
+ for(const [label,i] of pairs){const full=formatTime(stamp(i)),d=name('div',undefined,'waterTideTime');d.dataset.stamp=full;d.append(name('small',label),name('strong',full.slice(11)),name('span',full.slice(0,10),'waterTideDate'));box.append(d)}
+ if(Number.isInteger(e.start)&&Number.isInteger(e.end)){box.append(name('p','疑似历时 '+Math.round((e.end-e.start)*5)+' 分钟','waterMuted'));row.dataset.start=formatTime(stamp(e.start));row.dataset.end=formatTime(stamp(e.end))}
+ row.append(box)
+}
 function readHistory(){try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x.filter(r=>r&&Number.isFinite(r.start)&&Number.isFinite(r.end)&&Number.isFinite(r.volume)&&r.kind==='引水估算'):[]}catch(e){return []}}
 function writeHistory(rows){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch(e){return false}}
 function status(t){el('waterBetaStatus').textContent=t}
@@ -19,7 +26,7 @@ function renderHistory(){let h=readHistory(),summary=el('waterBetaSummary'),list
  for(const r of h.slice().reverse()){let row=name('div',undefined,'waterHistoryRow'),p=name('p',formatTime(r.start)+' — '+formatTime(r.end)+'\n约 '+r.volume.toFixed(1)+' 万m³ '+(r.confirmed?'（已核对时间）':'（未核对时间）'));p.style.whiteSpace='pre-line';let del=name('button','删除该记录');del.type='button';del.onclick=()=>{if(!consent||!window.confirm('确定删除这条本机估算记录？'))return;const remaining=readHistory().filter(x=>!(x.start===r.start&&x.end===r.end));if(writeHistory(remaining))renderHistory();else status('未能保存删除操作，请检查存储权限。')};row.append(p,del);list.append(row)}
 }
 function cleanCurrent(){current=null;selected=-1;el('waterBetaResults').hidden=true;el('waterBetaCorrection').hidden=true;el('waterBetaEvents').replaceChildren();el('waterBetaAnchors').hidden=true;el('waterBetaAnchors').replaceChildren();el('waterBetaTideSummary').hidden=true;el('waterBetaTideSummary').replaceChildren();el('waterBetaGraph').replaceChildren();el('waterBetaFile').value='';el('waterBetaConfirmed').checked=false}
-function lock(){consent=false;generation++;busy=false;cleanCurrent();el('waterBetaRisk').hidden=false;el('waterBetaWorkspace').hidden=true;el('waterBetaFile').disabled=true;el('waterBetaChoose').disabled=true;el('waterBetaHistory').replaceChildren();el('waterBetaSummary').replaceChildren();status('等待识别。首次使用需要联网加载本机识别组件。')}
+function lock(){consent=false;generation++;busy=false;pending={};pendingMultiFile=null;pendingFailureFile=null;mode='day';cleanCurrent();updateMode();el('waterBetaRisk').hidden=false;el('waterBetaWorkspace').hidden=true;el('waterBetaFile').disabled=true;el('waterBetaChoose').disabled=true;el('waterBetaHistory').replaceChildren();el('waterBetaSummary').replaceChildren();status('等待识别。首次使用需要联网加载本机识别组件。')}
 function open(){lock();page('waterBeta')}
 el('waterBetaOpen').onclick=open;
 el('waterBetaBack').onclick=()=>{lock();page('home')};
@@ -28,21 +35,65 @@ el('waterBetaLock').onclick=()=>{lock();window.scrollTo(0,0)};
 document.addEventListener('tide:pagechange',e=>{if(e.detail!=='waterBeta')lock()});
 el('waterBetaTrend').onclick=()=>{if(consent)el('waterOpen').click()};
 el('waterBetaConsent').onclick=()=>{if(busy||el('waterBeta').hidden)return;consent=true;el('waterBetaRisk').hidden=true;el('waterBetaWorkspace').hidden=false;el('waterBetaFile').disabled=false;el('waterBetaChoose').disabled=false;renderHistory();window.scrollTo(0,0)};
+function updateMode(){
+ const pair=mode==='pair';el('waterModeDay').setAttribute('aria-pressed',String(!pair));el('waterModePair').setAttribute('aria-pressed',String(pair));
+ el('waterBetaFile').multiple=pair;el('waterBetaChoose').textContent=pair?'选择一天图和三天图':'选择一天图并识别';
+ el('waterModeNote').textContent=pair?'上传同一时段的一天图和三天图，可一次选择两张，也可分次上传。双图相互核验并提供参考估算；需要更准确的估算，请使用一天图。':'上传一张一天趋势图。';
+ el('waterResearchNotice').hidden=!pair;el('waterModeDay').disabled=busy;el('waterModePair').disabled=busy
+}
+function changeMode(m){if(!consent||busy||m===mode)return;generation++;mode=m;pending={};pendingMultiFile=null;pendingFailureFile=null;cleanCurrent();updateMode();status('等待选择截图。')}
+el('waterModeDay').onclick=()=>changeMode('day');el('waterModePair').onclick=()=>changeMode('pair');
 el('waterBetaChoose').onclick=()=>{if(!consent||busy||el('waterBeta').hidden)return;el('waterBetaFile').value='';el('waterBetaFile').click()};
-el('waterBetaFile').onchange=async()=>{const file=el('waterBetaFile').files&&el('waterBetaFile').files[0];if(!consent||busy||el('waterBeta').hidden||!file){el('waterBetaFile').value='';return}const run=++generation;busy=true;el('waterBetaChoose').disabled=true;el('waterBetaFile').disabled=true;cleanCurrent();status('开始本机识别…');try{const r=await WaterOCR.analyze(file,t=>{if(run===generation&&consent)status(t)});if(run!==generation||!consent)return;current=r;renderEvents();status(r.events.length?(r.meta.days===3?'三天图候选识别完成 · 低精度试验，尚未验证自动水量。':'识别完成 · 测试估算，须自行核对实际开关闸记录。'):'没有识别到完整的疑似引水过程；不代表没有引排水。');}catch(e){if(run===generation&&consent)status('未能计算：'+(e&&e.message||'图片不受支持'))}finally{if(run===generation&&consent){busy=false;el('waterBetaChoose').disabled=false;el('waterBetaFile').disabled=false;el('waterBetaFile').value=''}}};
+el('waterBetaFile').onchange=async()=>{
+ const files=Array.from(el('waterBetaFile').files||[]);
+ if(!consent||busy||el('waterBeta').hidden||!files.length){el('waterBetaFile').value='';return}
+ if(files.length>(mode==='pair'?2:1)){status('请选择所需的一张一天图和一张三天图。');el('waterBetaFile').value='';return}
+ const selectedMode=mode,run=++generation;busy=true;updateMode();el('waterBetaChoose').disabled=true;el('waterBetaFile').disabled=true;
+ cleanCurrent();status('开始本机识别…');
+ try{
+  for(let i=0;i<files.length;i++){
+   let r;
+   try{r=await WaterOCR.analyze(files[i],t=>{if(run===generation&&consent)status((selectedMode==='pair'?'第 '+(i+1)+' 张：':'')+t)},Date.now(),selectedMode==='pair'?pending.day?.meta.geometry:null)}
+   catch(err){if(selectedMode!=='pair')throw err;if(run!==generation||!consent)return;pendingFailureFile=files[i];continue}
+   if(run!==generation||!consent)return;
+   if(selectedMode==='day'){if(r.meta.days!==1)throw Error('当前是一天估算；如需三天综合估算，请切换方式并上传两张图');current=r}
+   else{pending[r.meta.days===1?'day':'multi']=r;if(r.meta.days===3)pendingMultiFile=files[i]}
+  }
+  if(selectedMode==='pair'){
+   if(pending.day&&!pending.multi&&pendingFailureFile){
+    const f=pendingFailureFile;pendingFailureFile=null;status('使用一天图的独立刻度协助复核另一张截图…');
+    const r=await WaterOCR.analyze(f,t=>{if(run===generation&&consent)status(t)},Date.now(),pending.day.meta.geometry);
+    if(run!==generation||!consent)return;if(r.meta.days!==3)throw Error('第二张必须是三天图');pending.multi=r;pendingMultiFile=f
+   }
+   if(!pending.day||!pending.multi){status(pending.day?'已识别一天图，请继续选择三天图。':pending.multi?'已识别三天图，请继续选择同时间段的一天图。':'截图暂未识别，请优先上传清晰的一天图再复核三天图。');return}
+   if(pendingMultiFile&&WaterPair.shouldTryGeometry(pending.day,pending.multi)){
+    status('双图复核三天图坐标…');try{const alt=await WaterOCR.analyze(pendingMultiFile,t=>{if(run===generation&&consent)status('双图坐标复核：'+t)},Date.now(),pending.day.meta.geometry);if(run!==generation||!consent)return;pending.multi=WaterPair.chooseGeometry(pending.day,pending.multi,alt)}catch(e){/* Retain original candidate; alternate must independently validate. */}
+   }
+   if(run!==generation||!consent)return;status('正在进行双图本机参考推算…');try{await WaterResearch.load();if(run!==generation||!consent)return;current=WaterResearch.combine(pending.day,pending.multi,WaterPair)}catch(err){if(run!==generation||!consent)return;current=WaterPair.combine(pending.day,pending.multi);current.meta.researchFallback=true}pending={};pendingMultiFile=null;pendingFailureFile=null
+  }
+  renderEvents();status(current.events.length?(current.meta.paired?'双图交叉校验完成 · 测试参考，实际时间和水量精度未验证。':'识别完成 · 测试估算，须自行核对实际开关闸记录。'):'没有识别到完整的疑似引水过程；不代表没有引排水。')
+ }catch(e){if(run===generation&&consent){if(selectedMode==='pair'){pending={};pendingMultiFile=null;pendingFailureFile=null;}status('未能计算：'+(e&&e.message||'图片不受支持'))}}
+ finally{if(run===generation&&consent){busy=false;updateMode();el('waterBetaChoose').disabled=false;el('waterBetaFile').disabled=false;el('waterBetaFile').value=''}}
+};
+updateMode();
 function renderEvents(){
  el('waterBetaResults').hidden=false;const list=el('waterBetaEvents'),multi=current.meta.days===3,n=current.series.inner.length;list.replaceChildren();
- el('waterBetaMeta').textContent='识别范围 '+formatTime(current.series.start)+' 至 '+formatTime(stamp(n-1))+' · '+(multi?'三天':'一天')+'截图（年份按当前日期推断） · '+current.meta.missing.reduce((a,b)=>a+b,0)+(multi?' 个图像缺失列':' 个遮挡补点')+'（估算）';
- const summary=el('waterBetaTideSummary');summary.hidden=false;summary.textContent='识别到 '+current.events.length+' 个候选潮次：完整疑似引水 '+current.events.filter(e=>e.kind==='引水估算'||e.kind==='candidate').length+'，边缘 '+current.events.filter(e=>e.kind==='partial').length+'，无明显引水响应 '+current.events.filter(e=>e.kind==='noResponse').length+'，走势不明确 '+current.events.filter(e=>e.kind==='unclear').length+'。不是实测开关闸记录。';
+ el('waterBetaMeta').textContent='识别范围 '+formatTime(current.series.start)+' 至 '+formatTime(stamp(n-1))+' · '+(multi?'三天':'一天')+'截图（年份按当前日期推断） · '+current.meta.missing.reduce((a,b)=>a+b,0)+(multi?' 个图像缺失列':' 个遮挡补点')+'（估算）'+(current.meta.axisRepaired?' · 已按时间刻度交叉校准':'')+(current.meta.axisRepairedFromDay?' · 双图坐标复核':'')+(current.meta.dayVerifiedAxis?' · 一天图辅助核验水位刻度':'')+(current.meta.relaxedTrace?' · 压缩图备用识别，精度有限':'');
+ const summary=el('waterBetaTideSummary');summary.hidden=false;summary.textContent='识别到 '+current.events.length+' 个候选潮次：完整疑似引水 '+current.events.filter(e=>e.kind==='引水估算'||e.kind==='pairedDay'||e.kind==='candidate').length+'，疑似提前关闸 '+current.events.filter(e=>e.kind==='earlyClose').length+'，边缘 '+current.events.filter(e=>e.kind==='partial').length+'，无明显引水响应 '+current.events.filter(e=>e.kind==='noResponse').length+'，走势不明确 '+current.events.filter(e=>e.kind==='unclear').length+'。不是实测开关闸记录。';
+ if(current.meta.paired){const q=current.meta.pairQuality;summary.append(name('p','双图重叠范围：'+formatTime(current.meta.overlapStart)+' 至 '+formatTime(current.meta.overlapEnd)+'。内河/长江水位平均差 '+(q.innerMean*100).toFixed(2)+' / '+(q.outerMean*100).toFixed(2)+' cm。仅重叠区可用一天图校验。','waterMuted'));if(current.meta.researchFallback||!current.meta.research)summary.append(name('p','本次使用原有保守识别，未应用新双图参考算法，请以一天图为准。','waterAlert'));const st=current.meta.boundaryStress;summary.append(name('p',st?'重叠潮次边界差异和图像分辨率用于全图试算敏感性检查：开闸 ±'+(st.startSamples*5)+'分钟，关闸 ±'+(st.endSamples*5)+'分钟。不是实际时间误差上限。':'没有可对照的完整潮次，未重叠区仅展示时间候选。','waterMuted'));const conflicts=current.events.filter(e=>e.source==='pair-conflict').length;if(conflicts)summary.append(name('p',conflicts+' 个潮次两图存在分歧，不自动估算。','waterAlert'))}
  const anchor=el('waterBetaAnchors');anchor.replaceChildren();anchor.hidden=!multi;if(multi){const a=current.meta.anchors||[];anchor.append(name('strong','历史水位表辅助校验'),name('p',a.length?'识别 '+current.meta.tableCount+' 行完整历史表；'+a.length+' 个统计点在时间范围内。':'截图没有可核验的对应历史水位表，不强行校准。','waterMuted'));for(const q of a){anchor.append(name('p',formatTime(q.stamp)+' · '+q.kind+' '+q.table.toFixed(2)+' m · '+q.status,q.status==='待复核'?'waterAlert':'waterMuted'))}}
  if(!current.events.length){list.append(name('p','未识别到候选过程，不计入历史。','waterMuted'));return}
  current.events.forEach((e,i)=>{
   let row=name('div',undefined,'waterEvent');row.dataset.kind=e.kind;
   const head='第 '+(i+1)+' 潮 · ';
-  if(e.kind==='noResponse'||e.kind==='unclear'){row.append(name('h4',head+(e.kind==='noResponse'?'无明显引水响应':'走势待复核')),name('p','疑似潮峰 '+formatTime(stamp(e.peak))),name('p',e.reason,'waterAlert'));if(e.kind==='noResponse')row.append(name('p','长江约 '+e.riverPeak.toFixed(2)+' m · 同时内河约 '+e.innerAtPeak.toFixed(2)+' m','waterMuted'));list.append(row);return}
-  if(e.kind==='partial'){row.append(name('h4',head+'边缘潮次 · 数据不完整'),name('p',e.start===null?'疑似关闸 '+formatTime(stamp(e.end)):'疑似开闸 '+formatTime(stamp(e.start))),name('p',e.reason+'；缺失时间不补造，不估算水量，不计入历史。','waterAlert'));list.append(row);return}
-  row.append(name('h4',head+'疑似引水'),name('p',formatTime(stamp(e.start))+' — '+formatTime(stamp(e.end))));
-  if(multi){let h=WaterMulti.matchHistory(e,current.series,readHistory());row.append(name('p','三天图时间仅为候选，尚未完成自动水量精度验证。','waterAlert'));if(h)row.append(name('p','对应本机已核对时间的一天图记录：约 '+h.volume.toFixed(1)+' 万m³。仅引用，不重复累计。','waterMuted'));else row.append(name('p','暂不自动估算水量。复核实际起止时间后可进行粗略试算（不计入历史）。','waterMuted'))}
+  const sourceText={ 'day-overlap':'双图重叠 · 采用一天图候选', 'day-only':'一天图额外识别 · 三天图未单独识别', 'boundary-check':'部分重叠 · 一天图仅核对一个边界', 'three-only':'三天图候选 · 无完整一天图校验', 'pair-conflict':'双图边界冲突 · 待复核'}[e.source];
+  function sourceNote(){if(sourceText)row.append(name('p',sourceText,'waterMuted'));if(e.checkedBoundary)row.append(name('p','一天图可见疑似'+(e.checkedBoundary.key==='start'?'开闸':'关闸')+' '+formatTime(stamp(e.checkedBoundary.index))+'；不补造另一边界。','waterMuted'))}
+  if(e.kind==='noResponse'||e.kind==='unclear'){row.append(name('h4',head+(e.kind==='noResponse'?'无明显引水响应':'走势待复核')),name('p','疑似潮峰 '+formatTime(stamp(e.peak))),name('p',e.reason,'waterAlert'));if(e.kind==='noResponse')row.append(name('p','长江约 '+e.riverPeak.toFixed(2)+' m · 同时内河约 '+e.innerAtPeak.toFixed(2)+' m','waterMuted'));sourceNote();list.append(row);return}
+  if(e.kind==='partial'){row.append(name('h4',head+'边缘潮次 · 数据不完整'));timeRows(row,e);row.append(name('p',e.reason+'；缺失时间不补造，不估算水量，不计入历史。','waterAlert'));sourceNote();list.append(row);return}
+  if(e.kind==='earlyClose'){row.append(name('h4',head+'疑似提前关闸 / 异常回落'));timeRows(row,e);row.append(name('p',e.reason+' 不自动估算或计入历史。','waterAlert'));sourceNote();list.append(row);return}
+  if(e.kind==='pairedDay'){row.append(name('h4',head+'疑似引水 · 一天图估算'));timeRows(row,e);sourceNote();const calc=name('div',undefined,'waterVolumeGrid');volumeGrid(calc,e);row.append(calc,name('p','以上为一天图的独立估算，未与实测流量核验；本次综合结果不重复计入历史。','waterAlert'));if(Number.isFinite(e.researchVolume)&&e.researchVolume>0){const box=name('div',undefined,'waterTrialRange');box.append(name('small','双图综合参考量（测试）'),name('strong','约 '+e.researchVolume.toFixed(1)+' 万m³'),name('p','两图参考推算，实际误差未验证；需要更准确的估算请优先查看一天图。','waterAlert'));row.append(box)}list.append(row);return}
+  row.append(name('h4',head+(e.researchRecovered?'疑似引水 · 辅助识别':'疑似引水')));timeRows(row,e);sourceNote();
+  if(multi){let h=e.source==='pair-conflict'?null:WaterMulti.matchHistory(e,current.series,readHistory());row.append(name('p','三天图时间仅为候选，尚未完成自动水量精度验证。','waterAlert'));if(h)row.append(name('p','对应本机已核对时间的一天图记录：约 '+h.volume.toFixed(1)+' 万m³。仅引用，不重复累计。','waterMuted'));else{const stable=WaterMulti.stability(current.series,e);const q=e.source==='pair-conflict'||!stable?.consistent||current.meta.relaxedTrace?null:current.meta.paired?WaterMulti.pairedSensitivity(current.series,e,current.meta.boundaryStress):WaterMulti.sensitivity(current.series,e);if(q){const range=name('div',undefined,'waterTrialRange');range.append(name('small','候选时间假设试算范围'),name('strong',q.low.toFixed(1)+' ～ '+q.high.toFixed(1)+' 万m³'),name('p',(current.meta.paired?'按重叠区实际边界差异及像素分辨率做 '+q.scenarios+' 种试算；':'起、止各偏移5分钟的九种试算；')+'通过一致性检查并不表示准确。这不是实测水量，也不是实际误差范围。','waterAlert'));row.append(range)}else row.append(name('p',e.source==='pair-conflict'?'两张图判断不一致，暂不自动显示水量。':current.meta.relaxedTrace?'压缩图备用识别：未覆盖区精度有限，不自动提供水量范围。':stable&&!stable.consistent?'轻微曲线位置变化即出现不同结果，候选不稳定，暂不自动显示水量范围。':'证据不足或受时间偏差影响过大，不自动提供试算范围。','waterAlert'));row.append(name('p','可选：查看并复核候选时间，试算不计入历史。','waterMuted'))}}
   else{let calc=name('div',undefined,'waterVolumeGrid');volumeGrid(calc,e);row.append(calc);let hint=name('p',e.review?'时间待复核，曲线不能证明实际开关闸或开度。':'候选估算，尚未经现场精度验证。','waterAlert');if(e.changes?.length)hint.textContent+=' 发现可能的走势变化点，不认定真实开度。';row.append(hint)}
   let view=name('button',multi?'查看候选与复核时间':'查看、修正及保存');view.type='button';view.onclick=()=>select(i);row.append(view);list.append(row);
  });
