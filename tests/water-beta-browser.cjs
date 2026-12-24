@@ -12,7 +12,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
  const ctx=await browser.newContext({viewport,serviceWorkers:'block',isMobile:viewport.width<500,hasTouch:viewport.width<500});
  const page=await ctx.newPage(),requests=[],errors=[];page.on('request',r=>requests.push({url:r.url(),method:r.method()}));page.on('pageerror',e=>errors.push(e.message));
  await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
- await page.goto(origin);
+ await page.goto(origin);for(let i=0;i<7;i++)await page.click("#mainVersion");
  assert(await page.locator('#waterOpen').isVisible());assert(await page.locator('#waterBetaOpen').isVisible());
  assert(await page.evaluate(()=>{const a=document.getElementById('waterOpen'),b=document.getElementById('waterBetaOpen');return a.parentElement!==b.parentElement&&a.parentElement.nextElementSibling===b.parentElement&&a.parentElement.dataset.homeModule==='water'&&b.parentElement.dataset.homeModule==='waterEstimate'}),'water and estimate are independent, adjacent by default');
  if(process.env.WATER_HOME_PREVIEW&&viewport.width<500){await page.locator('[data-home-module="water"]').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.WATER_HOME_PREVIEW})}

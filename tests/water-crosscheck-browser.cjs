@@ -6,7 +6,7 @@ const server=http.createServer((req,res)=>{try{const p=path.resolve(root,new URL
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let b;try{
  b=await chromium.launch({executablePath:process.env.TIDE_CHROME,headless:true,args:['--no-sandbox']});const origin='http://127.0.0.1:'+server.address().port;
  for(const w of (process.env.TIDE_CROSSCHECK_WARN?[390]:[390,1280])){
-  const p=await b.newPage({viewport:{width:w,height:844},serviceWorkers:'block'});await p.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());await p.goto(origin);
+  const p=await b.newPage({viewport:{width:w,height:844},serviceWorkers:'block'});await p.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());await p.goto(origin);assert(!(await p.locator('#waterBetaOpen').isVisible()));for(let i=0;i<7;i++)await p.locator('#mainVersion').click();assert(await p.locator('#waterBetaOpen').isVisible());
   if(process.env.TIDE_CROSSCHECK_WARN){const fixtures=JSON.parse(fs.readFileSync(process.env.TIDE_CROSSCHECK_WARN,'utf8')).result;await p.evaluate(records=>{let i=0;WaterOCR.analyze=async()=>JSON.parse(JSON.stringify(records[i++%records.length]));},fixtures)}
 
   await p.evaluate(()=>{const o=WaterResearch.combine;WaterResearch.combine=(...a)=>{const r=o(...a);window.baseline=JSON.parse(JSON.stringify(r));return r};const c=WaterCrosscheck.attach;WaterCrosscheck.attach=(...a)=>{const r=c(...a);window.compare=JSON.parse(JSON.stringify(r));if(window.testForcedDisagreement){for(const e of r.events)if(e.crosscheck){const a=e.crosscheck.a,b=a*1.4;e.crosscheck={a,b,...WaterCrosscheck.assess(a,b)}}}return r}});

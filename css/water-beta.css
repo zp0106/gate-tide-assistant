@@ -54,3 +54,7 @@ html.dark .waterAlert{color:#f8c480}
 /* Separate reference comparison, not an operational estimate. */
 .waterCrosscheck[data-status="conflict"]{border:2px solid #db8a39}
 .waterCrosscheck p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.waterDayCrosscheck[data-status="conflict"],.waterDayCrosscheck[data-status="unavailable"]{border-color:#e7a64d}.waterDayCrosscheck p{margin:.35rem 0}.waterDayCrosscheck strong{font-size:.95rem}
+
+html:not([data-water-unlocked="true"]) [data-home-module="waterEstimate"],html:not([data-water-unlocked="true"]) [data-layout-module="waterEstimate"]{display:none!important}#mainVersion{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}#waterUnlockNotice{color:var(--accent);display:block;margin-bottom:5px}#waterUnlockNotice[hidden]{display:none}
