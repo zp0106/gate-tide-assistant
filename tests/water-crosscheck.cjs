@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const p='../js/water-crosscheck.js';
+assert(fs.existsSync(require('node:path').resolve(__dirname,p)),'双算法对照模块必须存在');
+const C=require(p);
+assert.equal(C.assess(100,100).status,'agree');
+assert.equal(C.assess(100,110).status,'agree');
+assert.equal(C.assess(100,130).status,'conflict');
+assert.equal(C.assess(100,NaN).status,'unavailable');
+assert.equal(C.assess(100,130).recommendation,'review');
+assert.equal(C.assess(100,110).recommendation,'original');
+assert.equal(C.eligible({kind:'earlyClose',source:'day-overlap'}),false);
+assert.equal(C.eligible({kind:'candidate',source:'pair-conflict'}),false);
+assert.equal(C.eligible({kind:'candidate',source:'three-only'}),true);
+assert.equal(C.eligible({kind:'pairedDay',source:'day-overlap'}),true);
+assert.equal(C.eligible({kind:'partial',source:'three-only'}),false);
+console.log('crosscheck guard tests passed');

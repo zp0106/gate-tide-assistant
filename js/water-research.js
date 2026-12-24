@@ -67,7 +67,7 @@ function predict(x,y,z,p,F){
  if(!grid.length)return null;const w1=grid.map(v=>ends.includes(v)?w[ends.indexOf(v)]:0),w2=grid.map(v=>be.includes(v)?bp[be.indexOf(v)]:0),s1=sum(w1),s2=sum(w2);if(!s1||!s2)return null;
  const amt=grid.map(e=>value(z,A,e)?.volume||0),mix=w1.map((v,i)=>(v/s1+w2[i]/s2)/2),wt=mix.map((v,i)=>amt[i]>0?v/amt[i]:0),target=sum(wt)>0?weightedMedian(amt,wt):value(z,A,weightedMedian(grid,mix))?.volume||0;
  let E=grid[0];for(const i of grid)if(Math.abs(amt[i-grid[0]]-target)<Math.abs(amt[E-grid[0]]-target))E=i;
- return E>A?{peak:p,start:A,end:E,presence:fe[1]>=.09&&fe[4]>=.10?model('presence',fe,true):0}:null
+ return E>A?{peak:p,start:A,end:E,grid,mix,amt,presence:fe[1]>=.09&&fe[4]>=.10?model('presence',fe,true):0}:null
 }
 function refine(day,multi,protectedDay=[]){
  const x=multi.series.inner,y=multi.series.outer,z=multi.series.estimateInner||x,u=day.series.inner,v=day.series.outer,offset=(day.series.start-multi.series.start)/300000;

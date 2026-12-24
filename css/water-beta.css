@@ -51,3 +51,6 @@ html.dark .waterAlert{color:#f8c480}
 .waterModes button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 
 .waterCopyGroup{margin:.5rem 0}.waterCopyFallback{width:100%;box-sizing:border-box;resize:vertical;font:inherit}
+/* Separate reference comparison, not an operational estimate. */
+.waterCrosscheck[data-status="conflict"]{border:2px solid #db8a39}
+.waterCrosscheck p{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
