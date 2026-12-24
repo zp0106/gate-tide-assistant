@@ -35,7 +35,7 @@ async function analyze(file,progress=()=>{},now=Date.now(),referenceGeometry=nul
   let anchors=[],tableCount=0;
   if(multi&&h>g.yEnd+200){progress('辅助校验可见历史水位表…');try{const words=await recognize([w*.02,Math.max(g.yEnd+w*.18,h*.51),w*.94,h*.94],6,'0123456789-:. ');const rows=WaterMultiImage.tableRows(words,w);tableCount=rows.length;anchors=WaterMultiImage.checkTable(image,chartGrid,y,series,rows)}catch(e){/* Table is optional, not a reason to reject valid curves. */}}
   let events=multi?WaterMulti.classify(series):WaterEstimate.detect(series);
-  if(!multi){const extra=WaterMulti.classify(series).filter(e=>e.kind==='partial'||e.kind==='noResponse'||e.kind==='earlyClose').filter(e=>!events.some(d=>(e.kind==='partial'||e.kind==='earlyClose')&&(e.end===null?d.end>=e.start:d.start<=e.end&&d.end>=e.start)||e.kind==='noResponse'&&e.peak>=d.start&&e.peak<=d.end));events=[...events,...extra].sort((a,b)=>(a.start??a.peak??a.end)-(b.start??b.peak??b.end))}
+  if(!multi)events=WaterMulti.reconcileDay(series,events,WaterMulti.classify(series));
   return {series,events,meta:{width:w,height:h,days:multi?3:1,missing:series.gaps,pixelMetres:y.dy/g.spacing,axisCount:time.points.length,anchors,tableCount,restored:series.restored||0,axisRepaired:!!series.axisRepaired,axisRepairedFromDay:!!chartGrid.axisRepairedFromDay,relaxedTrace:!!series.relaxedTrace,dayVerifiedAxis:!!y.dayVerified,geometry:{width:w,height:h,x0:chartGrid.x0,x1:chartGrid.x1,origin:chartGrid.origin,spacing:chartGrid.spacing,axisTop:y.top,axisDy:y.dy}}};
  }finally{if(worker)await worker.terminate().catch(()=>{});canvas.width=canvas.height=1}
 }

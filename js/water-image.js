@@ -69,7 +69,7 @@ function referenceVertical(words,g,ref){
  if(agree.size<3||agree.size<=distinct.size/2||Math.max(...agree)-Math.min(...agree)<2)return null;
  return {dy:ref.axisDy,top:ref.axisTop,count:agree.size,dayVerified:true}
 }
-function trace(img,g,axis){const {width:w,height:h,data:d}=img;let arrays=[],gaps=[];
+function trace(img,g,axis){const {width:w,height:h,data:d}=img;let arrays=[],gaps=[],edgeOverlapStart=null;
  for(const type of ['red','green']){
   let a=[],missing=[];
   for(let i=0;i<N;i++){let x=g.x0+(g.x1-g.x0)*i/(N-1),left=Math.max(g.x0,Math.round(x)-1),right=Math.min(g.x1,Math.round(x)+1);let ys=[],weights=[];
@@ -82,11 +82,22 @@ function trace(img,g,axis){const {width:w,height:h,data:d}=img;let arrays=[],gap
    a.push(axis.top-(center-g.origin)*axis.dy/g.spacing)
   }
   let maxGap=0,run=0;for(const v of a){if(v===null){run++;maxGap=Math.max(maxGap,run)}else run=0}
-  if(missing.length>18||maxGap>7||a[0]===null||a[N-1]===null)throw Error('曲线遮挡或缺失过多，无法可靠估算');
-  for(let i=0;i<N;i++){if(a[i]!==null)continue;let l=i-1,r=i+1;while(l>=0&&a[l]===null)l--;while(r<N&&a[r]===null)r++;if(l<0||r>=N)throw Error('曲线缺失');a[i]=a[l]+(a[r]-a[l])*(i-l)/(r-l)}
+  if(missing.length>18||maxGap>7||a[0]===null)throw Error('曲线遮挡或缺失过多，无法可靠估算');
   arrays.push(a);gaps.push(missing.length)
  }
- return {inner:arrays[0],outer:arrays[1],gaps}
+ // A few terminal red pixels can be completely covered by the green trace.
+ // Recover only corroborated near-overlap, mark it, and never infer a close there.
+ const [red,green]=arrays;
+ if(red[N-1]===null){
+  let i=N-1;while(i>=0&&red[i]===null)i--;const count=N-1-i;
+  if(count>3||i<3||red[i-1]===null||green.slice(i-1).some(v=>v===null)||Math.abs(red[i]-green[i])>.065||Math.abs(red[i-1]-green[i-1])>.085||green.slice(i).some(v=>Math.abs(v-green[i])>.065))throw Error('曲线遮挡或缺失过多，无法可靠估算');
+  edgeOverlapStart=i+1;for(let j=i+1;j<N;j++)red[j]=green[j];
+ }
+ for(const a of arrays){
+  if(a[N-1]===null)throw Error('曲线遮挡或缺失过多，无法可靠估算');
+  for(let i=0;i<N;i++){if(a[i]!==null)continue;let l=i-1,r=i+1;while(l>=0&&a[l]===null)l--;while(r<N&&a[r]===null)r++;if(l<0||r>=N)throw Error('曲线缺失');a[i]=a[l]+(a[r]-a[l])*(i-l)/(r-l)}
+ }
+ return {inner:red,outer:green,gaps,...(edgeOverlapStart===null?{}:{edgeOverlapStart})}
 }
 function parseWords(tsv,box,scale){
  const lines=String(tsv||'').split('\n').slice(1),out=[];for(const line of lines){const c=line.split('\t');if(c[0]!=='5'||c.length<12)continue;const t=c.slice(11).join('\t').trim();if(!t)continue;out.push({t,x:box[0]+(+c[6]+ +c[8]/2)/scale,y:box[1]+(+c[7]+ +c[9]/2)/scale})}return out

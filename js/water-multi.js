@@ -37,6 +37,25 @@ function classify(s){if(!valid(s))return [];const a=smooth(s.inner),out=scan(s).
  }
  return out.sort((a,b)=>(a.peak??a.start??a.end??0)-(b.peak??b.start??b.end??0))
 }
+// Reconcile independent day candidates. A strong observed early recession
+// must not be discarded merely because the ordinary crossing window overlaps it.
+function reconcileDay(s,primary,classified){
+ if(!valid(s)||s.inner.length!==288)return [];
+ const matched=new Set();
+ let events=primary.map(d=>{
+  const hits=classified.filter(e=>e.kind==='earlyClose'&&e.earlyEvidence&&Math.abs(e.start-d.start)<=6&&e.end>=d.start+6&&e.end<=d.end-3&&(!Number.isInteger(s.edgeOverlapStart)||e.earlyEvidence.observedUntil<s.edgeOverlapStart-1));
+  if(hits.length!==1)return d;
+  const e=hits[0];matched.add(e);
+  return {...e,start:d.start,originalEnd:d.end,review:true,confirmed:false};
+ });
+ const extra=classified.filter(e=>['partial','noResponse','earlyClose'].includes(e.kind)&&!matched.has(e)).filter(e=>!primary.some(d=>(e.kind==='partial'||e.kind==='earlyClose')&&(e.end===null?d.end>=e.start:d.start<=e.end&&d.end>=e.start)||e.kind==='noResponse'&&e.peak>=d.start&&e.peak<=d.end));
+ events=[...events,...extra];
+ if(Number.isInteger(s.edgeOverlapStart))events=events.filter(e=>!Number.isInteger(e.start)||e.start<s.edgeOverlapStart-1).map(e=>{
+  if(!Number.isInteger(e.end)||e.end<s.edgeOverlapStart-1&&!(e.earlyEvidence?.observedUntil>=s.edgeOverlapStart-1))return e;
+  return {kind:'partial',start:e.start??null,end:null,peak:e.peak??null,review:true,reason:'右端曲线重叠，关闸时间缺少独立证据'};
+ });
+ return events.sort((a,b)=>(a.start??a.peak??a.end)-(b.start??b.peak??b.end));
+}
 function edges(s){return scan(s).filter(x=>x.kind==='partial')}
 function matchHistory(e,s,history){if(e.start===null||e.end===null||!Array.isArray(history))return null;const start=s.start+e.start*STEP,end=s.start+e.end*STEP;
  const hits=history.filter(r=>r&&r.kind==='引水估算'&&r.confirmed&&r.version!=='3.4.0-three-day'&&r.source!=='three-day'&&Number.isFinite(r.volume)&&r.volume>0&&Math.abs(r.start-start)<=30*60000&&Math.abs(r.end-end)<=30*60000);return hits.length===1?hits[0]:null}
@@ -82,5 +101,5 @@ function pairedSensitivity(s,e,stress){
  if(spread>20)return null;
  return {low,high,startMinutes:u*5,endMinutes:v*5,spread,scenarios:values.length,checkedBoundary}
 }
-return {preciseVolume,trialForEarly,pairedSensitivity,valid,classify,edges,matchHistory,preview,earlyRecession,sensitivity,stability,STEP,peaks};
+return {reconcileDay,preciseVolume,trialForEarly,pairedSensitivity,valid,classify,edges,matchHistory,preview,earlyRecession,sensitivity,stability,STEP,peaks};
 });
