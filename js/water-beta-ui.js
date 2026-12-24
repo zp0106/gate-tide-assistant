@@ -43,7 +43,7 @@ el('waterBetaDecline').onclick=()=>{lock();page('home')};
 el('waterBetaLock').onclick=()=>{lock();window.scrollTo(0,0)};
 document.addEventListener('tide:pagechange',e=>{if(e.detail!=='waterBeta')lock()});
 el('waterBetaTrend').onclick=()=>{if(consent)el('waterOpen').click()};
-el('waterBetaConsent').onclick=()=>{if(busy||el('waterBeta').hidden||!window.WaterUnlock?.isUnlocked())return;consent=true;el('waterBetaRisk').hidden=true;el('waterBetaWorkspace').hidden=false;el('waterBetaFile').disabled=false;el('waterBetaChoose').disabled=false;renderHistory();window.scrollTo(0,0)};
+el('waterBetaConsent').onclick=()=>{if(busy||el('waterBeta').hidden||!window.WaterUnlock?.isUnlocked())return;consent=true;el('waterBetaRisk').hidden=true;el('waterBetaWorkspace').hidden=false;el('waterBetaFile').disabled=false;el('waterBetaChoose').disabled=false;renderHistory();WaterAssets.prepare().catch(()=>{});window.scrollTo(0,0)};
 function updateMode(){
  const pair=mode==='pair';el('waterModeDay').setAttribute('aria-pressed',String(!pair));el('waterModePair').setAttribute('aria-pressed',String(pair));
  el('waterBetaFile').multiple=pair;el('waterBetaChoose').textContent=pair?'选择一天图和三天图':'选择一天图并识别';
@@ -60,6 +60,7 @@ el('waterBetaFile').onchange=async()=>{
  const selectedMode=mode,run=++generation;busy=true;updateMode();el('waterBetaChoose').disabled=true;el('waterBetaFile').disabled=true;
  cleanCurrent();status('开始本机识别…');
  try{
+  await WaterAssets.prepare().catch(()=>{});if(run!==generation||!consent)return;
   for(let i=0;i<files.length;i++){
    let r;
    try{r=await WaterOCR.analyze(files[i],t=>{if(run===generation&&consent)status((selectedMode==='pair'?'第 '+(i+1)+' 张：':'')+t)},Date.now(),selectedMode==='pair'?pending.day?.meta.geometry:null)}

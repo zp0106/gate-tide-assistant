@@ -1,0 +1,31 @@
+/* V3.5.3 – small refinements of shared visual tokens; no layout/logic changes. */
+:root{
+ --radius:17px;--edge:#cbdde5;--page:#eaf1f4;--soft:#eef5f7;
+ --muted:#405e70;--shadow:0 3px 13px #204e6515;
+ --focus-ring:#087c92;
+}
+html.dark{
+ --ink:#eef5f8;--muted:#b8cdd8;--surface:#152d3a;--edge:#3e5967;
+ --soft:#233c4a;--page:#0e222e;--focus-ring:#9be8ef;
+ --shadow:0 3px 13px #0003;
+}
+section h2{letter-spacing:.035em;gap:9px}
+.homeSummaryGrid>div,.weatherValue,.layoutRow{border-color:var(--edge)}
+.homeSummaryGrid>div{border-radius:9px}
+.waterCard .shortcutLink>span:first-child:before{
+ border:1px solid var(--edge);box-sizing:border-box;border-radius:10px;
+}
+#monthGrid button{border-radius:9px}
+#monthGrid .today:not(.selected){box-shadow:inset 0 0 0 1px var(--focus-ring)}
+#monthGrid .selected{outline:2px solid var(--focus-ring);outline-offset:-2px}
+#monthGrid .selected .day strong{font-weight:750}
+#monthGrid .day .big,#monthGrid .day .small,#monthGrid .day .turn{font-weight:700}
+#monthGrid .day .rise,#monthGrid .day .fall,#monthGrid .day .other{font-weight:650}
+html.dark #monthGrid .day .rise{color:#9de8bc}
+html.dark #monthGrid .day .fall{color:#ffcf8c}
+html.dark #monthGrid .day .other{color:#b9cbd8}
+nav button[aria-current=true],html.dark nav button[aria-current=true]{
+ border-color:var(--edge);box-shadow:inset 0 -2px 0 var(--accent);
+}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline-color:var(--focus-ring)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
