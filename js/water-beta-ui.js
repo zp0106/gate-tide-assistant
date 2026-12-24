@@ -111,6 +111,20 @@ function appendDayCheck(row,c){
  box.append(name('small','两套算法共用截图、基础识别与公式；B独立估计边界修正，差异不是实际误差。'));
  row.append(box)
 }
+// Third reference: visible only within the already risk-gated estimator.
+function appendTideReference(row,e,dayB){
+ if(!window.WaterTideReference)return;
+ const v=WaterTideReference.compare(current.series,e,dayB?.b);if(!v)return;
+ const box=name('div',undefined,'waterTrialRange waterTideReference');
+ const diff=q=>q.minutes===0?'相同':(q.minutes<0?'提前 ':'推后 ')+Math.abs(q.minutes)+' 分钟';
+ const line=(label,q)=>label+'：'+q.ref.date+' '+q.ref.time+'（'+q.ref.lunar+'；疑似开闸'+diff(q)+'）';
+ box.append(name('small','第三路 · 九曲河经验潮时表（2019年历史参考）'),name('p',line(v.b?'A 正式算法':'识别结果',v.a)));
+ if(v.b)box.append(name('p',line('B 候选算法',v.b)));
+ if(v.b&&!v.sameCycle)box.append(name('p','⚠ A/B 对应不同参考潮时，建议复核潮次归属。','waterAlert'));
+ if(Math.abs(v.a.minutes)>90||(v.b&&Math.abs(v.b.minutes)>90))box.append(name('p','⚠ 与历史经验潮时相隔90分钟以上，建议结合实际曲线及台账复核。','waterAlert'));
+ box.append(name('small','仅为时段参照，原表未注明潮时定义，可能随河道及水情变化；差值不是实际开闸误差。不自动改时间、水量或历史记录，不作为现场开闸依据。'));
+ row.append(box)
+}
 function renderEvents(){
  el('waterBetaResults').hidden=false;const list=el('waterBetaEvents'),multi=current.meta.days===3,n=current.series.inner.length;list.replaceChildren();
  el('waterBetaMeta').textContent='识别范围 '+formatTime(current.series.start)+' 至 '+formatTime(stamp(n-1))+' · '+(multi?'三天':'一天')+'截图（年份按当前日期推断） · '+current.meta.missing.reduce((a,b)=>a+b,0)+(multi?' 个图像缺失列':' 个遮挡补点')+'（估算）'+(current.meta.axisRepaired?' · 已按时间刻度交叉校准':'')+(current.meta.axisRepairedFromDay?' · 双图坐标复核':'')+(current.meta.dayVerifiedAxis?' · 一天图辅助核验水位刻度':'')+(current.meta.relaxedTrace?' · 压缩图备用识别，精度有限':'')+(Number.isInteger(current.series.edgeOverlapStart)?' · 末端重叠补点不用于判断关闸':'');
@@ -125,7 +139,7 @@ function renderEvents(){
   let row=name('div',undefined,'waterEvent');row.dataset.kind=e.kind;
   const head='第 '+(i+1)+' 潮 · ';
   const sourceText={ 'day-overlap':'双图重叠 · 采用一天图候选', 'day-only':'一天图额外识别 · 三天图未单独识别', 'boundary-check':'部分重叠 · 一天图仅核对一个边界', 'three-only':'三天图候选 · 无完整一天图校验', 'pair-conflict':'双图边界冲突 · 待复核'}[e.source];
-  function sourceNote(){if(sourceText)row.append(name('p',sourceText,'waterMuted'));if(e.checkedBoundary)row.append(name('p','一天图可见疑似'+(e.checkedBoundary.key==='start'?'开闸':'关闸')+' '+formatTime(stamp(e.checkedBoundary.index))+'；不补造另一边界。','waterMuted'))}
+  function sourceNote(){if(sourceText)row.append(name('p',sourceText,'waterMuted'));if(e.checkedBoundary)row.append(name('p','一天图可见疑似'+(e.checkedBoundary.key==='start'?'开闸':'关闸')+' '+formatTime(stamp(e.checkedBoundary.index))+'；不补造另一边界。','waterMuted'));appendTideReference(row,e,!multi?dayCheck?.checks[i]:null)}
   if(e.kind==='noResponse'||e.kind==='unclear'){row.append(name('h4',head+(e.kind==='noResponse'?'无明显引水响应':'走势待复核')),name('p','疑似潮峰 '+formatTime(stamp(e.peak))),name('p',e.reason,'waterAlert'));if(e.kind==='noResponse')row.append(name('p','长江约 '+e.riverPeak.toFixed(2)+' m · 同时内河约 '+e.innerAtPeak.toFixed(2)+' m','waterMuted'));sourceNote();list.append(row);return}
   if(e.kind==='partial'){row.append(name('h4',head+'边缘潮次 · 数据不完整'));timeRows(row,e);row.append(name('p',e.reason+'；缺失时间不补造，不估算水量，不计入历史。','waterAlert'));sourceNote();list.append(row);return}
   if(e.kind==='earlyClose'){

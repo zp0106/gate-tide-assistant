@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),R=require('../js/water-tide-reference.js');
+const at=s=>Date.parse(s+'+08:00');
+assert.deepEqual(R.daily('2026-12-09').map(x=>x.time),['03:22','15:46']);
+assert.deepEqual(R.daily('2026-12-24').map(x=>x.time),['03:22','15:46']);
+assert.deepEqual(R.daily('2026-12-23').map(x=>x.time),['02:58','14:34']);
+assert.deepEqual(R.daily('2026-12-20').map(x=>x.time),['00:34','12:10']);
+assert.equal(R.daily('2026-12-20')[0].date,'2026-12-20');
+assert.equal(R.daily('2026-02-30'),null);assert.equal(R.daily(null),null);
+assert.equal(R.nearest(at('2026-12-23T02:50')).minutes,-8);
+assert.equal(R.nearest(at('2026-12-23T14:40')).minutes,6);
+assert.equal(R.nearest(at('2026-12-19T23:59')).ref.time,'23:46');
+assert.equal(R.nearest(at('2026-12-20T00:04')).ref.date,'2026-12-19');
+assert.equal(R.nearest(NaN),null);
+const data={start:at('2026-12-23T00:00'),inner:Array(288).fill(4)},e={start:34,end:67,kind:'引水估算'},b={start:35,end:68};
+const snapshot=JSON.stringify({data,e,b}),result=R.compare(data,e,b);
+assert.equal(result.a.minutes,-8);assert.equal(result.b.minutes,-3);assert.equal(JSON.stringify({data,e,b}),snapshot);
+assert.equal(R.compare(data,{kind:'noResponse',peak:34}),null);assert.equal(R.compare(data,{kind:'partial',end:34}),null);
+console.log('PASS 30 lunar days, midnight/date rollovers, invalid dates, A/B read-only, no invented boundaries');
